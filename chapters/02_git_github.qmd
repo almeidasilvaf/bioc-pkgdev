@@ -1,0 +1,282 @@
+---
+engine: knitr
+execute: 
+  echo: true
+  eval: false
+  warning: false
+---
+
+# Version control with Git and GitHub {#sec-git}
+
+In this lesson, you will learn the few Git commands that you need to develop a
+package. At the end of this lesson, you will be able to:
+
+- explain why version control is useful;
+- save the history of your package with Git;
+- send your package to GitHub.
+
+Git can do much more than what is shown here, but these basics are enough for
+this course, and for most of your daily work.
+
+## Why use version control?
+
+You have probably seen a folder with files named `script_final.R`,
+`script_final_v2.R`, and `script_final_v2_REALLY_FINAL.R`. **Git** solves this
+problem by keeping the history of your files, so you always have a single version
+of each file, and you can see what changed, when, and why. If you break
+something, you can go back to a version that works.
+
+**GitHub** is a website that stores a copy of this history online. It works as a
+backup, and it lets other people see and install your package. GitHub is
+also where you submit packages to Bioconductor.
+
+There are four words that you need to know:
+
+- **Repository:** a folder whose history is tracked by Git.
+- **Commit:** a snapshot of your files, with a message that describes it.
+- **Stage:** to select which changes will be part of the next commit.
+- **Push:** to send your commits to GitHub.
+
+```{mermaid}
+%%| eval: true
+%%| echo: false
+flowchart LR
+    A["Your files"] -- "git add" --> B["Staged changes"]
+    B -- "git commit" --> C["History in<br/>your computer"]
+    C -- "git push" --> D["GitHub"]
+    D -- "git pull" --> A
+```
+
+You can use Git by typing commands in the **Terminal** tab of RStudio, or by
+clicking on buttons in the **Git** pane. Both do exactly the same thing. Here, we
+will show both, so you can choose the one you prefer.
+
+## Creating a repository
+
+First, let's tell Git to track the folder of our package.
+
+::: {.panel-tabset}
+
+### Terminal
+
+```{bash}
+git init
+```
+
+### RStudio
+
+Go to *Tools* > *Project Options* > *Git/SVN*, and select *Git* as the version
+control system. RStudio will ask to restart the session. After that, you will see
+a new pane called **Git**.
+
+:::
+
+If you use the terminal, restart RStudio to see the **Git** pane.
+
+## Saving changes
+
+Saving changes has two steps: you first **stage** the files you want to
+save, and then you **commit** them.
+
+::: {.panel-tabset}
+
+### Terminal
+
+```{bash}
+# See which files are new or have changed
+git status
+
+# Stage all files
+git add .
+
+# Commit, with a message that describes what you did
+git commit -m "Create package skeleton"
+```
+
+To stage only some files, use their names instead of the dot
+(e.g., `git add DESCRIPTION README.md`).
+
+### RStudio
+
+1. In the **Git** pane, you will see a list of files that are new or have changed.
+2. Tick the box in the column *Staged* for all files you want to save.
+3. Click on *Commit*. A new window will open, and it shows what has changed in
+each file.
+4. Write a message in the box *Commit message*, and click on *Commit*.
+
+:::
+
+Commit **often**, and commit things that belong together. One commit per new
+function is a good rule of thumb. Your messages should tell what
+the commit does, such as "Add function to read FASTA files". Messages such as
+"Update" or "Fix stuff" won't help you when you look at them in six months.
+
+To see the history of your package:
+
+::: {.panel-tabset}
+
+### Terminal
+
+```{bash}
+# One line per commit
+git log --oneline
+
+# See changes that were not staged yet
+git diff
+```
+
+### RStudio
+
+In the **Git** pane, click on the clock icon (*History*) to see all commits, and on
+*Diff* to see changes that were not committed yet.
+
+:::
+
+## Ignoring files
+
+Some files should not be in the history of your package, such as temporary files
+and files with passwords. To ignore them, add their names to the file
+`.gitignore`. The one created by `create_package()` already ignores the files
+that RStudio uses internally:
+
+```{.default filename=".gitignore"}
+.Rproj.user
+```
+
+::: {.callout-tip}
+
+### Practice
+
+1. Create a repository for your package, stage all files, and commit them.
+2. Add one more sentence to `README.md`. Before committing, look at
+what Git says has changed.
+3. Commit your change with an informative message.
+4. Create a file named `notes_to_self.txt`, and make Git ignore it. How do you know
+if it worked?
+
+::: {.callout appearance="minimal" collapse="true"}
+
+### Show me the solutions
+
+```{bash}
+# Q1
+git init
+git add .
+git commit -m "Create package skeleton"
+
+# Q2 (after editing the file)
+git diff
+
+# Q3
+git add README.md
+git commit -m "Describe package in README"
+
+# Q4: add a line with `notes_to_self.txt` to .gitignore, then check that
+# the file is not listed here
+git status
+```
+
+Note that the file `notes_to_self.txt` would still be included in your *package*.
+To prevent that, add it to `.Rbuildignore` too.
+
+:::
+:::
+
+## Sending your package to GitHub
+
+So far, the history of your package only exists in your computer. To send it to
+GitHub, you first need to create an empty repository there:
+
+1. Go to <https://github.com/new>.
+2. In *Repository name*, write `sequences`. The repository must have the same name
+as the package.
+3. Select *Public*.
+4. Do **not** add a README, `.gitignore`, or license, because we already have
+these files.
+5. Click on *Create repository*.
+
+Now, we need to tell Git where this repository is. You only need to do
+this once, in the terminal:
+
+```{bash}
+# Connect the folder in your computer to the repository on GitHub
+git remote add origin git@github.com:your_username/sequences.git
+
+# Make sure that your branch is called 'devel' (Bioconductor requirement)
+git branch -M devel
+
+# Send your commits, and remember where to send them next time
+git push -u origin devel
+```
+
+Refresh the page of your repository on GitHub, and you will see your files there.
+
+From now on, you can send new commits with:
+
+::: {.panel-tabset}
+
+### Terminal
+
+```{bash}
+git push
+```
+
+### RStudio
+
+Click on the green arrow (*Push*) in the **Git** pane.
+
+:::
+
+If you work in more than one computer, or if you changed a file on the GitHub
+website, get the latest version with `git pull` (or the blue arrow, *Pull*)
+before you start working.
+
+Since your package now has a home, add these fields to the `DESCRIPTION` file:
+
+```{.default filename="DESCRIPTION"}
+URL: https://github.com/your_username/sequences
+BugReports: https://github.com/your_username/sequences/issues
+```
+
+::: {.callout-tip}
+
+### Practice
+
+Add the fields `URL` and `BugReports` to `DESCRIPTION`, commit, and push.
+Can you see this commit on GitHub?
+
+::: {.callout appearance="minimal" collapse="true"}
+
+### Show me the solutions
+
+```{bash}
+git add DESCRIPTION
+git commit -m "Add URLs to DESCRIPTION"
+git push
+```
+
+If you see an error message with *Permission denied (publickey)*, there is
+something wrong with your SSH keys. Go back to the instructions in the Setup
+chapter.
+
+:::
+:::
+
+In the next lessons, we won't show Git commands again, but there will be
+reminders. Whenever you see one, stage, commit, and push.
+
+::: {.callout-note}
+
+### Key points
+
+- Git keeps the history of your files, and GitHub stores a copy of it online.
+- The daily routine is: `git add`, `git commit`, and `git push`.
+- Commit often, with messages that describe what changed.
+- Everything can be done in the terminal or in RStudio's Git pane.
+
+:::
+
+## Further reading {.unnumbered}
+
+If you want to learn more about Git, see
+[Happy Git and GitHub for the useR](https://happygitwithr.com/).
