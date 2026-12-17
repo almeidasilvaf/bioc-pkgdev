@@ -1,0 +1,460 @@
+---
+execute: 
+  echo: true
+  eval: false
+  warning: false
+---
+
+# Structure of an R/Bioconductor package
+
+In this lesson, you will learn what an R package is made of, and create the
+skeleton of the package that we will develop throughout this course. At the end
+of this lesson, you will be able to:
+
+- explain what each file and folder of an R package is for;
+- create the skeleton of a package;
+- write a `DESCRIPTION` file that follows Bioconductor's guidelines;
+- describe the cycle of package development.
+
+Let's start by loading the packages we will use.
+
+```{r}
+library(devtools)
+library(usethis)
+library(biocthis)
+```
+
+## Why should you write a package?
+
+Suppose you wrote a function to read FASTA files, and another one to calculate
+the GC content of sequences. They work well, so you copy them to the scripts of
+your next project. A few months later, you find a bug. Now you have to
+remember which projects use these functions, and fix each copy.
+
+An R package solves this problem. It is essentially a 
+**folder with a standard structure**, which contains R code, documentation, 
+tests, and data. Because the structure is always the same, R knows 
+how to install it, how to load it with `library()`, and where to find its 
+help pages. You also benefit from it even if you are the only user: your 
+functions are in a single place, they are documented, and you can check 
+whether they still work after each change.
+
+### The example package
+
+In this course, we will develop a package named `sequences`, with classes
+and functions to work with DNA and RNA sequences. It is an updated version of a
+[package with the same name](https://codeberg.org/lgatto/sequences) that
+Laurent Gatto and Robert Stojnic created to teach package development.
+
+Step by step, we will add to this package:
+
+1. functions to read FASTA files and calculate GC content;
+2. unit tests and example data;
+3. S4 classes to store sequences;
+4. compiled code to make it faster;
+5. a vignette and a website.
+
+::: {.callout-warning}
+
+### This package already exists (and it is better than ours)
+
+If you work with sequences in R, you should use the
+[Biostrings](https://bioconductor.org/packages/Biostrings) package. One of the
+main principles of Bioconductor is **not to reinvent the wheel**, and `{sequences}`
+does reinvent it. We only do it here because sequences are simple and familiar
+(at least to people with a background in biology), so you can focus on how 
+packages work. We will come back to this core Bioconductor principle many times.
+
+:::
+
+## Creating the skeleton
+
+To create a package, use `create_package()` and give it the path to a new folder.
+The name of the folder will be the name of the package.
+
+```{r}
+create_package("/home/yourname/sequences")
+```
+
+If you are using RStudio, a new session will open in this folder. From now on,
+we will always work in this new session. Let's take a look at what was created:
+
+```
+sequences/
+├── .gitignore
+├── .Rbuildignore
+├── DESCRIPTION
+├── NAMESPACE
+├── R/
+└── sequences.Rproj
+```
+
+There is no magic here: you could have created all of these files by hand.
+`create_package()` is just a helper function from the `{usethis}` package 
+that helps you with the initial setup (and many other steps in the development
+cycle, as you will see later). This is what each file contains:
+
+- `DESCRIPTION`: information about the package (name, authors, dependencies, etc).
+- `NAMESPACE`: which functions your package makes available to users, and which
+functions it needs from other packages.
+- `R/`: folder where R code lives.
+- `sequences.Rproj`: RStudio project file. It is not part of the package.
+- `.gitignore` and `.Rbuildignore`: files that should be ignored by Git, and when
+building the package, respectively.
+
+Of the files listed above, `DESCRIPTION`, `NAMESPACE`, and `R/` are the only 
+ones that a package really needs. As the package grows, we will add other 
+folders:
+
+| Folder | Content | Lesson |
+|:-------|:-----------------|:-------|
+| `man/` | Help pages (created automatically) | @sec-functions |
+| `tests/` | Unit tests | @sec-tests |
+| `data/` | R objects | @sec-data |
+| `inst/` | Any other file (e.g., raw data) | @sec-data |
+| `src/` | Compiled code | @sec-compiled |
+| `vignettes/` | Long-form documentation | @sec-vignettes |
+
+::: {.callout-tip}
+
+### Practice
+
+Go to the
+[source code of the Bioconductor package {BiocGenerics}](https://github.com/Bioconductor/BiocGenerics)
+and answer the questions below:
+
+1. Which of the folders in the table above does this package have?
+2. Open the `DESCRIPTION` file. What is the version of the package, and
+which packages does it depend on?
+3. Open the folder `R/`. How is the code organized in files?
+
+::: {.callout appearance="minimal" collapse="true"}
+
+### Show me the solutions
+
+The exact answers to questions 1 and 2 depend on the current version of the
+package. Here is how to find them:
+
+1. Compare the list of folders with the table. Note that not all folders are
+required.
+2. Look at the field `Version`, and at the fields `Depends`, `Imports`,
+and `Suggests`. We will see the difference between them below.
+3. There are many small files, and each one is named after the function(s) it
+contains.
+
+:::
+:::
+
+## The `DESCRIPTION` file
+
+The `DESCRIPTION` file created by `create_package()` is a generic one. The
+package `{biocthis}` has a template that is closer to what Bioconductor expects:
+
+```{r}
+use_bioc_description()
+```
+
+You will be asked if you want to overwrite the existing `DESCRIPTION` file. Choose
+the option that means *yes*, and you will get something like this:
+
+```{.default filename="DESCRIPTION"}
+Package: sequences
+Title: What the Package Does (One Line, Title Case)
+Version: 0.99.0
+Date: 2026-12-17
+Authors@R: 
+    person("First", "Last", , "first.last@example.com", role = c("aut", "cre"))
+Description: What the package does (one paragraph).
+License: Artistic-2.0
+URL: 
+BugReports: 
+biocViews: Software
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3
+```
+
+This is only a template. Now, it is our job to replace all placeholders with
+real information. Let's go through the main fields.
+
+### Title and description
+
+The `Title` is a short phrase in title case. The `Description` is the first
+thing that potential users will read about your package, so use it to tell them
+what the package does, and why they should use it. Bioconductor expects
+[at least three complete sentences](https://contributions.bioconductor.org/description.html).
+
+If the description has more than one line, all lines except the first one
+must be indented:
+
+```{.default filename="DESCRIPTION"}
+Title: Classes and Methods for Biological Sequences
+Description: An educational package used to teach R/Bioconductor package
+    development. It implements simple S4 classes to store DNA and RNA
+    sequences, and methods to read, summarize, and transcribe them. It also
+    shows how to extend the DNAStringSet class from the Biostrings package
+    to store taxonomic information on each sequence. For real analyses of
+    biological sequences, use the Biostrings package instead.
+```
+
+### Version
+
+Versions of Bioconductor packages have three numbers (`x.y.z`). New packages start
+with version **0.99.0**, and become 1.0.0 when they are
+released. While you are developing, increase the last number (0.99.1, 0.99.2,
+etc) whenever you make relevant changes.
+
+### Authors
+
+Authors are described with the function `person()`. The most important roles are:
+
+- `aut` (author): made significant contributions to the package;
+- `cre` (creator): the **maintainer**. There must be only one, and their email
+address must be valid, because this is how users and the Bioconductor team will
+contact them;
+- `ctb` (contributor): made smaller contributions.
+
+Include your own name and email, and your
+[ORCID](https://orcid.org/) if you have one:
+
+```{.default filename="DESCRIPTION"}
+Authors@R: 
+    person("Your", "Name", , "your.email@example.com",
+           role = c("aut", "cre"),
+           comment = c(ORCID = "0000-0000-0000-0000"))
+```
+
+If you use code from someone else, they should be in the list of authors too. For
+instance, the finished version of `{sequences}` lists the authors of the
+original package.
+
+### License
+
+Without a license, nobody is allowed to use your code. Bioconductor only accepts
+open-source licenses, such as Artistic-2.0, GPL-3, and MIT. Licenses that
+forbid commercial use (e.g., CC BY-NC) are not accepted. Here, we will use
+`GPL-3`, which is the license of the original `{sequences}` package.
+
+### biocViews
+
+`biocViews` are keywords that help users find your package. You can't
+create your own keywords: they must be chosen from
+[this list](https://bioconductor.org/packages/release/BiocViews.html). Use
+at least two terms besides *Software*, and write all of them in a single line:
+
+```{.default filename="DESCRIPTION"}
+biocViews: Software, Infrastructure, DataRepresentation, DataImport
+```
+
+### Dependencies
+
+Most packages use functions from other packages. These packages must be listed
+in the `DESCRIPTION` file, so that R can install them together with your
+package. There are three main fields for that:
+
+| Field | When to use it |
+|:------|:---------------|
+| `Imports` | Your functions need this package. This is what you will use most of the time. |
+| `Suggests` | The package is only needed in examples, tests, or vignettes. |
+| `Depends` | Users always need this package attached together with yours. This is rare, except for infrastructure packages (data classes) and the version of R. |
+
+We don't have any dependencies yet, so we will fill these fields when
+we need them. For now, let's only state the version of R that we are using:
+
+```{.default filename="DESCRIPTION"}
+Depends: 
+    R (>= 4.5.0)
+```
+
+::: {.callout-note}
+
+### How many dependencies is too many?
+
+Each dependency is a package that can change or break, and that your users
+must install. Before adding one, ask yourself if you really need it. However,
+this does not mean that you should avoid dependencies at all costs: reusing
+Bioconductor's classes and functions is encouraged.
+
+:::
+
+::: {.callout-tip}
+
+### Practice
+
+1. Edit the `DESCRIPTION` file of your package. Replace all placeholders with
+your own information, and delete the fields `URL` and `BugReports` (we will
+add them back later).
+
+2. The `DESCRIPTION` file below has at least 5 problems. Can you find them?
+
+```{.default}
+Package: my_package
+Title: my package for RNA-seq
+Version: 1.0
+Authors@R: person("Jane", "Doe", role = "aut")
+Description: Analyzes data.
+License: CC BY-NC 4.0
+biocViews: Software, RNA-seq
+```
+
+::: {.callout appearance="minimal" collapse="true"}
+
+### Show me the solutions
+
+For question 2:
+
+- `Package`: names can only contain letters, numbers, and dots, so underscores
+are not allowed.
+- `Title`: it should be in title case, and describe what the package does.
+- `Version`: it should have three numbers, starting at 0.99.0.
+- `Authors@R`: there is no maintainer (`cre`), and no email address.
+- `Description`: it does not say anything about the package, and it should have at
+least three sentences.
+- `License`: CC BY-NC does not allow commercial use.
+- `biocViews`: the correct term is *RNASeq*, not *RNA-seq*.
+
+:::
+:::
+
+## The `NAMESPACE` file
+
+Open the file `NAMESPACE`. There is only one line in it:
+
+```{.default filename="NAMESPACE"}
+# Generated by roxygen2: do not edit by hand
+```
+
+This file will have two types of information:
+
+- **Exports:** functions that are available to users when they execute
+`library(sequences)`. All other functions are *internal*, and only your own code
+can use them.
+- **Imports:** functions from other packages that your package uses.
+
+As the comment says, you should not edit this file. We will write import and 
+export information next to each function, and the package `{roxygen2}` will 
+create the `NAMESPACE` file for us. You will see how in @sec-functions.
+
+## The `README.md` file
+
+The `README.md` file is the first thing people see when they visit your package on
+GitHub. It is a text file in Markdown format, and it should answer three
+questions: What does the package do? How do I install it? How do I use it?
+
+Create a new text file in RStudio (*File* > *New File* > *Text File*), and save it
+in the main folder of the package with the name `README.md`. For example:
+
+````{.markdown filename="README.md"}
+# sequences
+
+`sequences` is an educational package with simple classes and functions to work
+with DNA and RNA sequences.
+
+## Installation
+
+```r
+# install.packages("remotes")
+remotes::install_github("your_username/sequences")
+```
+````
+
+We will add an example when we have functions to show.
+
+## The package development cycle
+
+You now have a package! It does not do anything yet, but it is already possible to
+load it:
+
+```{r}
+load_all()
+```
+
+The function `load_all()` simulates what happens when a package is installed and
+loaded with `library()`, but much faster. You will use it all the time.
+In fact, package development is a cycle that you will repeat many times:
+
+```{mermaid}
+%%| eval: true
+%%| echo: false
+flowchart LR
+    A["Write code<br/>and documentation<br/>(R/)"] --> B["Load<br/>load_all()"]
+    B --> C["Document<br/>document()"]
+    C --> D["Test<br/>test()"]
+    D --> E["Commit<br/>git commit"]
+    E --> A
+```
+
+In details, for each new function, you will:
+
+1. **Write** the function and its documentation in a `.R` file in the `R/` folder.
+If you use functions from other packages, add these packages to `DESCRIPTION`.
+2. **Load** the package with `load_all()`, and try your function in the console.
+3. **Document** the package with `document()`, which updates the help pages and
+the `NAMESPACE` file.
+4. **Test** the package with `test()`.
+5. **Commit** your changes with Git.
+
+From time to time, you will also execute `check()`, which looks for all kinds of
+problems in your package. We will do all of this by hand, and by the end of the
+course it should feel natural.
+
+::: {.callout-tip}
+
+### Practice
+
+Create a file named `hello.R` in the folder `R/` of your package. In RStudio, you
+can do that with *File* > *New File* > *R Script*. Then, add the
+following function to it:
+
+```{r}
+hello <- function(name) {
+    paste0("Hello, ", name, "!")
+}
+```
+
+1. Execute `hello("Sarah")` in the console. Does it work?
+2. Execute `load_all()`, and try again.
+3. Change the function so that it says "Bye" instead of "Hello", and save
+the file. What do you need to do to use the new version?
+4. Delete the file `hello.R`, since we won't need it.
+
+::: {.callout appearance="minimal" collapse="true"}
+
+### Show me the solutions
+
+1. No, because creating a file does not load the function.
+2. Now it works, because `load_all()` loads all code in `R/`.
+3. Execute `load_all()` again. You have to do it every time you change
+your code.
+
+Avoid executing the code in `R/` with `source()`, or by sending it to the
+console line by line. This creates a copy of the function in your workspace,
+which will hide the one in your package. If you do it by accident,
+`load_all()` will warn you about the conflict.
+
+:::
+:::
+
+::: {.callout-note}
+
+### Key points
+
+- An R package is a folder with a standard structure.
+- The only required parts are `DESCRIPTION`, `NAMESPACE`, and `R/`. 
+Bioconductor also requires `tests/` and `vignettes/` (more on that later).
+- `DESCRIPTION` tells users and R what your package does, who wrote it, and what
+it depends on. You edit it by hand.
+- `NAMESPACE` lists exports and imports. You never edit it by hand.
+- Package development is a cycle: write, load, document, test, commit.
+
+:::
+
+## Session info {.unnumbered}
+
+This document was created under the following conditions:
+
+```{r sessioninfo}
+#| eval: true
+#| echo: false
+sessioninfo::session_info()
+```
