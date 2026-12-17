@@ -1,0 +1,73 @@
+# Overview {.unnumbered}
+
+This book contains the materials for the Bioconductor Carpentry workshop
+*Development of R/Bioconductor packages*. In this workshop, you will learn how to
+develop an R package that follows
+[Bioconductor's guidelines](https://contributions.bioconductor.org/)
+[@huber2015orchestrating], with a strong focus on object-oriented programming with the S4
+class system.
+
+Following [The Carpentries's approach](https://carpentries.org/), 
+you will learn by doing in **participatory live coding** sessions. 
+From an empty folder, we will build a package to work with
+DNA and RNA sequences, and each lesson will add something new to it. 
+The finished package is
+available in the `sequences/` folder of the
+[GitHub repository of this course](https://github.com/almeidasilvaf/bioc-pkgdev).
+
+## Prerequisites {.unnumbered}
+
+To follow this course, you should be familiar with the R language, 
+including base R syntax, basic data types (vectors, matrices, data.frames, and 
+lists), and R functions. Prior knowedlge of biological sequences (DNA, RNA), reproducible research, and vignettes (such as Rmd) and object-oriented 
+development are beneficial but not expected.
+
+## Goals {.unnumbered}
+
+At the end of this course, you will be able to:
+
+- create an R package, and explain what each of its components is for;
+- write, document, and test functions;
+- create S4 classes, and extend classes from other Bioconductor packages;
+- find slow code, and make it faster;
+- write clear vignettes so that users can understand and use your package;
+- check if your package is ready for Bioconductor.
+
+## Schedule {.unnumbered}
+
+Before the course, please follow the instructions in the [Setup](chapters/00_setup.qmd) chapter.
+
+| Day | Lesson | Time |
+|:----|:-------|-----:|
+| 1 | Structure of an R/Bioconductor package | 75 min |
+| 1 | Version control with Git and GitHub | 30 min |
+| 1 | Writing and documenting functions | 90 min |
+| 1 | Unit tests | 60 min |
+| 1 | Adding data to a package | 45 min |
+| 2 | S4 classes | 90 min |
+| 2 | Extending Bioconductor classes | 75 min |
+| 2 | Profiling and benchmarking code | 30 min |
+| 2 | Adding compiled code: C++ or Rust | 75 min |
+| 2 | Vignettes, NEWS, and citation | 45 min |
+| 2 | Continuous integration and pkgdown website | 30 min |
+
+The times above are estimates, and they include practice sessions, 
+but not breaks.
+
+## How to use this book {.unnumbered}
+
+Each lesson has boxes named **Practice**, with exercises to solve on your 
+own or with the person next to you. Try to solve them before you click 
+on *Show me the solutions*.
+
+The filename at the top of a code block tells you where in your package 
+this code should go. For example, the code below should be in the 
+file `R/gcContent.R`:
+
+```{.r filename="R/gcContent.R"}
+gcContent <- function(x) {
+    # ...
+}
+```
+
+## References {.unnumbered}
