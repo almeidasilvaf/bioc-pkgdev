@@ -408,7 +408,8 @@ following function to it:
 
 ```{r}
 hello <- function(name) {
-    paste0("Hello, ", name, "!")
+    greeting <- paste0("Hello, ", name, "!")
+    greeting
 }
 ```
 
