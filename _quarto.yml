@@ -1,0 +1,29 @@
+project:
+  type: book
+
+book:
+  title: |
+    Development of R/Bioconductor Packages
+  author: 
+    - name: Fabricio Almeida-Silva
+      orcid: 0000-0002-5314-2964
+    - name: Laurent Gatto
+      orcid: 0000-0002-1520-2268
+  date: "2026"
+  chapters:
+    - index.qmd
+    - chapters/chapter_01.qmd
+    - chapters/chapter_02.qmd
+    - chapters/appendices.qmd
+
+bibliography: bibliography.bib
+
+execute:
+  freeze: auto
+
+format:
+  html:
+    theme: cosmo
+
+editor: 
+  mode: source
