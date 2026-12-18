@@ -287,9 +287,7 @@ only checks the length of the output. A better expectation is
 
 **Reminder:** commit your changes and push them to GitHub.
 
-::: {.callout-note}
-
-### Key points
+## Key points {.unnumbered}
 
 - Unit tests check automatically if your functions do what they should.
 - Tests live in `tests/testthat/`, in files that start with `test-`.
@@ -298,8 +296,6 @@ only checks the length of the output. A better expectation is
 `test()` after each change.
 - Coverage shows you what is *not* tested, but it does not tell you if tests are
 good.
-
-:::
 
 ## Session info {.unnumbered}
 

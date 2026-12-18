@@ -707,9 +707,7 @@ sequences.BiocCheck
 Each line of `.Rbuildignore` is a regular expression: `^` and `$` mark the beginning
 and the end of the name, and `\.` means a dot.
 
-::: {.callout-note}
-
-### Key points
+## Key points {.unnumbered}
 
 - Functions live in `.R` files in the folder `R/`.
 - Check the input, and fail early with informative messages.
@@ -722,8 +720,6 @@ documentation, and the package to `DESCRIPTION`.
 - The development cycle: load, document, and repeat.
 - Use `check()` to see if your package works, and `BiocCheck()` to see if it 
 follows Bioconductor's guidelines.
-
-:::
 
 ## Session info {.unnumbered}
 

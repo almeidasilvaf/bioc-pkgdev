@@ -265,16 +265,12 @@ chapter.
 In the next lessons, we won't show Git commands again, but there will be
 reminders. Whenever you see one, stage, commit, and push.
 
-::: {.callout-note}
-
-### Key points
+## Key points {.unnumbered}
 
 - Git keeps the history of your files, and GitHub stores a copy of it online.
 - The daily routine is: `git add`, `git commit`, and `git push`.
 - Commit often, with messages that describe what changed.
 - Everything can be done in the terminal or in RStudio's Git pane.
-
-:::
 
 ## Further reading {.unnumbered}
 

@@ -436,9 +436,7 @@ which will hide the one in your package. If you do it by accident,
 :::
 :::
 
-::: {.callout-note}
-
-### Key points
+## Key points {.unnumbered}
 
 - An R package is a folder with a standard structure.
 - The only required parts are `DESCRIPTION`, `NAMESPACE`, and `R/`. 
@@ -447,8 +445,6 @@ Bioconductor also requires `tests/` and `vignettes/` (more on that later).
 it depends on. You edit it by hand.
 - `NAMESPACE` lists exports and imports. You never edit it by hand.
 - Package development is a cycle: write, load, document, test, commit.
-
-:::
 
 ## Session info {.unnumbered}
 
