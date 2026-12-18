@@ -25,7 +25,8 @@ library(testthat)
 
 ```{r}
 #| include: false
-source(here::here("code", "functions_chapter_03.R"))
+# Keep source references, which {covr} needs to know which lines were executed
+source(here::here("code", "functions_chapter_03.R"), keep.source = TRUE)
 ```
 
 ## Why write tests?
@@ -218,33 +219,27 @@ covr::package_coverage()
 
 To see which lines were not executed, use `covr::report()` to explore an
 interactive report. To demonstrate how it helps, let's see what happens if 
-we only have the first test for `readFasta()`:
+we only have the first test for `readFasta()`. For a single function, we can use
+`covr::function_coverage()`, which runs some code and checks which lines of the
+function were executed:
 
 ```{r}
-# Create a file with a single test
-test_file <- tempfile(fileext = ".R")
-writeLines(
-    c(
-        'fasta_file <- tempfile()',
-        'writeLines(c(">gene1", "ATGG"), fasta_file)',
-        'testthat::expect_equal(readFasta(fasta_file), c(gene1 = "ATGG"))'
-    ),
-    test_file
-)
+# Create a toy FASTA file
+fasta_file <- tempfile()
+writeLines(c(">gene1", "ATGG"), fasta_file)
 
-# Calculate coverage of the functions we have so far
-coverage <- covr::file_coverage(
-    here::here("code", "functions_chapter_03.R"), test_file
+# Which lines of readFasta() are executed by our test?
+coverage <- covr::function_coverage(
+    readFasta,
+    expect_equal(readFasta(fasta_file), c(gene1 = "ATGG"))
 )
 covr::percent_coverage(coverage)
-
-# Which lines were never executed?
-missed <- covr::zero_coverage(coverage)
-missed[, c("functions", "line")]
 ```
 
-Besides the whole `gcContent()` function, for which we had no tests here, the
-lines that were not executed are the ones that throw errors.
+Almost all lines were executed. The only exception is the line that throws an
+error when the file is not a FASTA file, because our test only uses a valid file.
+This is a common pattern: lines that handle errors are the ones that are most
+often left untested.
 
 Try to have a high coverage (>80% is a good rule of thumb), but keep in mind 
 that **100% is not a goal in itself**. Following Goodhart's Law, "when
