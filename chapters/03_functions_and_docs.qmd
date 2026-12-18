@@ -1,0 +1,735 @@
+---
+execute: 
+  echo: true
+  eval: true
+  warning: false
+---
+
+# Writing and documenting functions {#sec-functions}
+
+In this lesson, you will add the first functions to your package. At the end of
+this lesson, you will be able to:
+
+- write functions that check their input and have informative error messages;
+- document functions with `{roxygen2}`;
+- export functions, and import functions from other packages;
+- go through the cycle of writing, loading, and documenting.
+
+Let's start by loading the packages we will use.
+
+```{r}
+#| message: false
+library(devtools)
+```
+
+## A first function: GC content
+
+The GC content of a sequence is the proportion of its letters that are either G
+or C. For example, the GC content of `ATGG` is 0.5. Let's write a function to
+calculate it.
+
+To add a function to a package, you only need to create a file that ends in `.R`
+in the `R/` folder. In RStudio, go to *File* > *New File* > *R Script*, and
+save it as `R/gcContent.R`. You can have multiple functions in a file, but it
+is easier to find them if files are small and related functions are grouped 
+together. 
+
+Here is a first version of our function:
+
+```{r}
+gcContent <- function(x) {
+    gc <- nchar(gsub("[^GCgc]", "", x))
+    cont <- gc / nchar(x)
+
+    cont
+}
+```
+
+It removes all characters that are not G or C, counts how many are left, and
+divides this number by the length of the sequence. Because `gsub()`
+and `nchar()` are vectorized, this function works with multiple sequences at once.
+
+After saving the file, execute `load_all()` and try the function:
+
+```{r}
+gcContent(c("ATGG", "ATAT", "GCGC"))
+```
+
+It works! But what happens if users give it something else?
+
+```{r}
+gcContent(123)
+gcContent(c("ATGG", NA))
+```
+
+The first result makes no sense, because numbers don't have a GC content. In the
+second one, the function returns `NA` without saying anything, so users may not
+notice that there is a problem with their data. 
+
+### Checking the input
+
+Good functions **fail early, with informative messages**. Let's check if the input
+is what we expect before doing anything else:
+
+```{r}
+#| filename: "R/gcContent.R"
+gcContent <- function(x) {
+    if(!is.character(x)) stop("'x' must be a character vector.")
+    if(anyNA(x)) stop("'x' cannot contain missing values.")
+
+    gc <- nchar(gsub("[^GCgc]", "", x))
+    cont <- gc / nchar(x)
+
+    cont
+}
+```
+
+Execute `load_all()` again, and let's see how it behaves now:
+
+```{r}
+#| error: true
+gcContent(c(gene1 = "ATGG", gene2 = "ATAT"))
+gcContent(123)
+gcContent(c("ATGG", NA))
+```
+
+Note that the output has the same names as the input. We did not have to do
+anything, because `nchar()` keeps the names of the vector.
+
+::: {.callout-note}
+
+### Coding style
+
+Bioconductor has some
+[guidelines for R code](https://contributions.bioconductor.org/r-code.html).
+The most important ones are:
+
+- Use 4 spaces for indentation, and lines with up to 80 characters.
+- Use `camelCase` or `snake_case` for function names, and `CamelCase` for 
+class names.
+- Use `<-` for assignment, not `=`.
+- Use `TRUE` and `FALSE`, not `T` and `F`.
+- Use `vapply()` instead of `sapply()`, because the type of the output of `sapply()`
+can change depending on the input.
+- Use `seq_len(n)` or `seq_along(x)` instead of `1:n`. If `n` is zero, `1:n`
+returns `c(1, 0)`, which is never what you want.
+- Use `message()`, `warning()`, and `stop()` to talk to users, not `print()` or
+`cat()`.
+- Never use `library()` or `set.seed()` inside functions.
+
+:::
+
+::: {.callout-tip}
+
+### Practice
+
+The function below does not follow the guidelines above. Rewrite it.
+
+```{r}
+#| eval: false
+sequence.lengths = function(x) {
+    print(paste("Processing", length(x), "sequence(s)"))
+    seqlen <- sapply(x, nchar)
+    
+    seqlen
+}
+```
+
+Then, compare what the old and the new functions do with an empty vector
+(`character()`).
+
+::: {.callout appearance="minimal" collapse="true"}
+
+### Show me the solutions
+
+```{r}
+sequenceLengths <- function(x) {
+    if(!is.character(x)) stop("'x' must be a character vector.")
+
+    message("Processing ", length(x), " sequence(s)")
+    seq_lengths <- vapply(x, nchar, integer(1))
+
+    seq_lengths
+}
+
+sequenceLengths(c(gene1 = "ATGG", gene2 = "AT"))
+sequenceLengths(character())
+```
+
+With an empty vector, the old function returns a list. The new one returns 
+an empty integer vector, so the type of the output is always the same.
+
+Since `nchar()` is vectorized, we could also simply use `nchar(x)`.
+
+:::
+:::
+
+## Documenting functions
+
+Writing good documentation is as important as writing good R code. Clearly
+documented functions ensure that your users know what input 
+your functions take, what they return, and how to use them. 
+In R, function docs (also known as 'man pages') are stored in 
+files that end in `.Rd` in the `man/` folder. These `.Rd` files have a weird
+syntax, but luckily we don't need to write them by hand. Instead, we
+write special comments that start with `#'` right above each function, and
+`{roxygen2}` creates the help pages.
+
+Let's document `gcContent()`:
+
+```{r}
+#| filename: "R/gcContent.R"
+#' Calculate the GC content of sequences
+#'
+#' The GC content is the proportion of G and C in a sequence.
+#'
+#' @param x A character vector of sequences.
+#'
+#' @return A numeric vector with the GC content of each sequence (from 0 to 1),
+#'     with the same names as `x`. Empty sequences return `NaN`.
+#'
+#' @export
+#'
+#' @examples
+#' gcContent(c(gene1 = "ATGGCC", gene2 = "ATAT"))
+gcContent <- function(x) {
+    if(!is.character(x)) stop("'x' must be a character vector.")
+    if(anyNA(x)) stop("'x' cannot contain missing values.")
+
+    gc <- nchar(gsub("[^GCgc]", "", x))
+    cont <- gc / nchar(x)
+
+    cont
+}
+```
+
+The first line is the title, and the second paragraph is the description. Then,
+words that start with `@` are called **tags**. The most important ones are:
+
+- `@param`: describes an argument. There must be one for each argument.
+- `@return`: describes the output.
+- `@export`: makes the function available to users.
+- `@examples`: code that shows how to use the function. It is executed every
+time the package is checked, so it must work.
+
+Now, execute:
+
+```{r}
+#| eval: false
+document()
+```
+
+Let's see what has changed. First, there is a new file named `man/gcContent.Rd`,
+which you can see as a help page by executing `?gcContent`. Second, there is a
+new line in `NAMESPACE`:
+
+```{.default filename="NAMESPACE"}
+export(gcContent)
+```
+
+That is what the tag `@export` does.
+
+### What does good documentation look like?
+
+Arguments and outputs are where most documentation goes wrong. When you
+describe an **argument**, include its type, its expected length or
+dimensions, which values are valid, and the default. Compare:
+
+:::: {.columns}
+
+::: {.column width="38%"}
+**Bad**
+
+```{r}
+#| eval: false
+#' @param file File.
+#' @param type Type.
+```
+:::
+
+::: {.column width="4%"}
+:::
+
+::: {.column width="58%"}
+**Good**
+
+```{r}
+#| eval: false
+#' @param file Character of length 1 with the
+#'     path to a FASTA file.
+#' @param type Character with the type of
+#'     sequences in the file. One of "DNA" or
+#'     "RNA". Default: "DNA".
+```
+:::
+
+::::
+
+The same applies to the **output**. If your function returns a data frame, describe
+each column:
+
+:::: {.columns}
+
+::: {.column width="38%"}
+**Bad**
+
+```{r}
+#| eval: false
+#' @return A data frame with
+#'     results.
+```
+:::
+
+::: {.column width="4%"}
+:::
+
+::: {.column width="58%"}
+**Good**
+
+```{r}
+#| eval: false
+#' @return A data frame with the following
+#' columns:
+#' \describe{
+#'   \item{name}{Character, sequence name.}
+#'   \item{length}{Numeric, sequence length in
+#'     nucleotides.}
+#'   \item{gc}{Numeric, GC content (from 0
+#'     to 1).}
+#' }
+```
+:::
+
+::::
+
+::: {.callout-tip}
+
+### Practice
+
+1. Remove the `@export` tag and execute `document()`. What changes in the
+`NAMESPACE` file? Add the tag back when you are done.
+
+2. Write a function named `summarizeSeqs()`, which takes a named character 
+vector of sequences, and returns a data frame with columns 
+`name`, `length`, and `gc`. Document it using the example above.
+
+::: {.callout appearance="minimal" collapse="true"}
+
+### Show me the solutions
+
+For question 1, the line `export(gcContent)` disappears from `NAMESPACE`. People
+who install your package would not be able to use this function. Note that you would
+still be able to use it after `load_all()`, because by default this function makes
+*all* functions available, including internal ones.
+
+```{r}
+# Q2
+#' Summarize sequences
+#'
+#' @param x A named character vector of sequences.
+#'
+#' @return A data frame with one row per sequence, and the following columns:
+#' \describe{
+#'   \item{name}{Character, sequence name.}
+#'   \item{length}{Numeric, sequence length in nucleotides.}
+#'   \item{gc}{Numeric, GC content (from 0 to 1).}
+#' }
+#'
+#' @export
+#'
+#' @examples
+#' summarizeSeqs(c(gene1 = "ATGGCC", gene2 = "ATAT"))
+summarizeSeqs <- function(x) {
+    seq_summary <- data.frame(
+        name = names(x),
+        length = nchar(x),
+        gc = gcContent(x),
+        row.names = NULL
+    )
+
+    seq_summary
+}
+
+summarizeSeqs(c(gene1 = "ATGGCC", gene2 = "ATAT"))
+```
+
+We won't use `summarizeSeqs()` in the next lessons, so you can remove it from your
+package.
+
+:::
+:::
+
+## A second function: reading FASTA files
+
+::: {.callout-important}
+
+### What about tests?
+
+Best practices recommend writing unit tests *immediately* after writing each
+function, while you still remember what it should do and which inputs can break it.
+For pedagogical reasons, we will first write a second function, and then
+discuss unit tests in detail in the next lesson (@sec-tests).
+
+:::
+
+FASTA is the most common format to store sequences. Each sequence has a header,
+which starts with `>`, followed by one or more lines with the sequence itself.
+Let's create a toy file:
+
+```{r}
+fasta_file <- tempfile(fileext = ".fasta")
+writeLines(c(">gene1", "ATGG", "cc", ">gene2", "ATAT"), fasta_file)
+
+cat(readLines(fasta_file), sep = "\n")
+```
+
+Note that the first sequence spans two lines, and that it has some lowercase
+letters. Both are common in real files, so our function must handle them.
+
+Let's first understand the main idea. After reading the lines of the file, we can find
+headers and use `cumsum()` to create groups of lines that belong to the same
+sequence:
+
+```{r}
+lines <- readLines(fasta_file)
+is_header <- startsWith(lines, ">")
+
+data.frame(lines, is_header, record = cumsum(is_header))
+```
+
+Then, we only need to paste together the lines that are in the same group. As
+before, we should also check the input first: `file` must be a single character, and
+the file must exist. Let's write the function in a new file named `R/readFasta.R`:
+
+```{r}
+#| filename: "R/readFasta.R"
+#' Read sequences from a FASTA file
+#'
+#' @param file Character of length 1 with the path to a FASTA file.
+#'
+#' @return A named character vector with sequences in upper case.
+#'
+#' @export
+#'
+#' @examples
+#' fasta_file <- tempfile(fileext = ".fasta")
+#' writeLines(c(">gene1", "ATGGCC", ">gene2", "ATAT"), fasta_file)
+#' readFasta(fasta_file)
+readFasta <- function(file) {
+    # Check if `file` is the path to an existing file
+    if(!is.character(file) || length(file) != 1) {
+        stop("'file' must be a character of length 1.")
+    }
+    if(!file.exists(file)) {
+        stop("File not found: ", file)
+    }
+
+    lines <- readLines(file)
+
+    # Headers start with '>', and mark the beginning of each sequence
+    is_header <- startsWith(lines, ">")
+    if(length(lines) == 0 || !is_header[1]) {
+        stop("'file' is not a FASTA file: the first line must start with '>'.")
+    }
+
+    # Paste lines that belong to the same sequence
+    record <- factor(cumsum(is_header))
+    seqs <- vapply(
+        split(lines[!is_header], record[!is_header]),
+        paste, character(1), collapse = ""
+    )
+    ids <- sub("^>", "", lines[is_header])
+    seqs <- setNames(toupper(seqs), ids)
+
+    seqs
+}
+```
+
+Execute `load_all()` and `document()`, and let's try it:
+
+```{r}
+#| error: true
+seqs <- readFasta(fasta_file)
+seqs
+
+gcContent(seqs)
+
+# What if the file does not exist?
+readFasta("wrong_file.fasta")
+```
+
+### Internal functions
+
+Our function works, but it is getting long. Long functions are harder to read, 
+test, and fix, because they do many things at once. Bioconductor recommends
+functions with 50 lines or less. We are still below that, but `readFasta()` already
+checks the input, reads the file, and puts the sequences together, and functions
+tend to grow with time.
+
+How can we make this function shorter? We can move part of the code to a smaller
+function, and call it from `readFasta()`. The input checks are a good candidate,
+because they don't depend on the rest of the code. Add this function to the same
+file, below `readFasta()`:
+
+```{r}
+#| filename: "R/readFasta.R"
+# Check if `file` is the path to an existing file
+.checkFile <- function(file) {
+    if(!is.character(file) || length(file) != 1) {
+        stop("'file' must be a character of length 1.")
+    }
+    if(!file.exists(file)) {
+        stop("File not found: ", file)
+    }
+    invisible(TRUE)
+}
+```
+
+This is an **internal function**: it helps us, but users don't need to know 
+that it exists. Because of that, we don't export it, and it doesn't need 
+a help page, so we described it with a normal comment (`#`). You can also
+document an internal function with `{roxygen2}` tags (for your future self
+and others reading your code, especially if the code is somewhat complex), and 
+add a `@noRd` tag to make sure `{roxygen2}` will not create a man page for it.
+
+In Bioconductor, it is common to start the names of internal functions with 
+a dot.
+
+Now, let's update `readFasta()` to use it. The documentation stays the same:
+
+```{r}
+#| filename: "R/readFasta.R"
+readFasta <- function(file) {
+    .checkFile(file)
+
+    lines <- readLines(file)
+
+    # Headers start with '>', and mark the beginning of each sequence
+    is_header <- startsWith(lines, ">")
+    if(length(lines) == 0 || !is_header[1]) {
+        stop("'file' is not a FASTA file: the first line must start with '>'.")
+    }
+
+    # Paste lines that belong to the same sequence
+    record <- factor(cumsum(is_header))
+    seqs <- vapply(
+        split(lines[!is_header], record[!is_header]),
+        paste, character(1), collapse = ""
+    )
+    ids <- sub("^>", "", lines[is_header])
+    seqs <- setNames(toupper(seqs), ids)
+
+    seqs
+}
+```
+
+Seven lines became one, and the name of the internal function tells us what these lines
+do. Execute `load_all()` again, and check if everything still works:
+
+```{r}
+#| error: true
+readFasta(fasta_file)
+readFasta("wrong_file.fasta")
+```
+
+Internal functions have another advantage: you can reuse them. If we write
+another function that takes a file as input, we can check it with `.checkFile()`
+instead of copying and pasting the same code.
+
+## Using functions from other packages
+
+There is something wrong with `readFasta()`. The function `setNames()`, which we
+used to add names to the sequences, is not from base R, but from a package named
+`{stats}`. It worked because R loads `{stats}` by default, but we should not rely
+on that. To use a function from another package, we have to do two things by hand:
+
+**1. Add the package to `DESCRIPTION`.** Open the file and add a field named
+`Imports`. If there is more than one package, use one line for each, and separate
+them with commas:
+
+```{.default filename="DESCRIPTION"}
+Imports: 
+    stats
+```
+
+**2. Say from what package the function comes.** We can do that with the
+`@importFrom` tag, followed by the name of the package and the name of the 
+function:
+
+```{r}
+#| eval: false
+#' @export
+#' @importFrom stats setNames
+#'
+#' @examples
+#' fasta_file <- tempfile(fileext = ".fasta")
+#' writeLines(c(">gene1", "ATGGCC", ">gene2", "ATAT"), fasta_file)
+#' readFasta(fasta_file)
+readFasta <- function(file) {
+```
+
+Then, we go through the cycle again: `load_all()` and `document()`. Take a look at
+the `NAMESPACE` file, and you will see a new line:
+
+```{.default filename="NAMESPACE"}
+importFrom(stats,setNames)
+```
+
+You will do this over and over again, so it is worth getting used to it:
+**add the tag, add the package to `DESCRIPTION`, load, and document.**
+
+Of note, you can also import **all** functions from a package by adding the
+`@import` tag, but this is rarely a good option. This can lead to, for example,
+namespace conflicts if two packages have functions with the same name.
+
+::: {.callout-tip}
+
+### Practice
+
+1. Look at the `NAMESPACE` file. Why is `.checkFile()` not there? And what 
+happens to this file if a second function also has the 
+`@importFrom stats setNames` tag? Try it with `gcContent()`, and remove the 
+tag when you are done.
+
+2. A user wants to read only sequences that are longer than a given size. Add an
+argument named `min_length` to `readFasta()`, with a default that keeps all
+sequences. Which parts of the documentation do you need to change?
+
+::: {.callout appearance="minimal" collapse="true"}
+
+### Show me the solutions
+
+2. `.checkFile()` does not have the tag `@export`. As for `setNames()`,
+nothing changes: there is still only one line for it. Imports are valid for the
+whole package, and `{roxygen2}` removes duplicates. Still,
+it is good practice to use `@importFrom` in each function that needs it. If you
+delete one function, the other one will still work.
+
+3. Change the last lines of the function as below. In the documentation, you need a
+new `@param`, and you should update `@return` too.
+
+```{r}
+#| eval: false
+#' @param min_length Numeric of length 1 with the minimum length of sequences to
+#'     keep. Default: 0, which keeps all sequences.
+#'
+#' @return A named character vector with sequences in upper case, without
+#'     sequences shorter than `min_length`.
+readFasta <- function(file, min_length = 0) {
+    # ... (same as before)
+    seqs <- setNames(toupper(seqs), ids)
+    seqs <- seqs[nchar(seqs) >= min_length]
+
+    seqs
+}
+```
+
+We will continue with the version without `min_length`, so undo your changes before
+the next lesson.
+
+:::
+:::
+
+**Reminder:** commit your changes and push them to GitHub.
+
+## Checking the package
+
+Let's finish by looking for problems in our package:
+
+```{r}
+#| eval: false
+check()
+```
+
+This executes `R CMD check`, which does more than 50 different checks. For
+instance, it verifies if all arguments are documented, if all examples work,
+and if all packages you use are in `DESCRIPTION`. At the end, you will see
+the number of errors, warnings, and notes. Read the messages, as they
+usually tell you what to do. It is much easier to fix one problem now than 30
+problems on the day you want to submit your package, so do it often.
+
+### `BiocCheck`
+
+A package that passes `R CMD check` works, but it does not necessarily follow
+Bioconductor's guidelines. For that, there is a second tool, from the package
+`{BiocCheck}`:
+
+```{r}
+#| eval: false
+BiocCheck::BiocCheck()
+```
+
+The two tools complement each other:
+
+| | `R CMD check` | `BiocCheck` |
+|:--|:--------------|:------------|
+| **Question** | Does the package work? | Does it follow Bioconductor's guidelines? |
+| **Used by** | All R packages (CRAN, Bioconductor, etc.) | Bioconductor packages only |
+| **Checks** | The package can be installed and loaded; examples and tests run without errors; all arguments are documented; all imported packages are in `DESCRIPTION`; and others | There is a vignette, unit tests, and a `NEWS` file; the package uses other Bioconductor packages; coding guidelines are met; and others |
+| **Executing** | `devtools::check()` | `BiocCheck::BiocCheck()` |
+
+Both tools flag problems in three types:
+
+- **ERROR:** it must be fixed.
+- **WARNING:** it should be fixed too. There are very few exceptions.
+- **NOTE:** try to fix it. If you can't, be ready to explain why.
+
+Our package passes `R CMD check`, but if you execute `BiocCheck()` now, you will see
+something like this (shortened):
+
+```{.default}
+✖ ERROR: No 'vignettes' directory.
+! WARNING: No Bioconductor dependencies detected.
+ℹ NOTE: Provide 'URL', 'BugReports' field(s) in DESCRIPTION
+ℹ NOTE: Consider adding a NEWS file, so your package news will be included in
+Bioconductor release announcements.
+ℹ NOTE: Consider adding unit tests. We strongly encourage them.
+── BiocCheck v1.46.3 results ───────────────────────────────────────────────────
+✖ 1 ERRORS | ⚠ 1 WARNINGS | ℹ 5 NOTES
+```
+
+Don't worry: this is expected at this point, and it shows us what is still missing.
+We will add unit tests in the next lesson, use Bioconductor classes in @sec-s4
+and @sec-extending, and create a vignette and a `NEWS` file in @sec-vignettes.
+
+`BiocCheck()` creates a folder named `sequences.BiocCheck` with a report. You don't
+need to keep it, so add it to both `.gitignore` and `.Rbuildignore`, as we did in
+@sec-git:
+
+```{.default filename=".gitignore"}
+sequences.BiocCheck
+```
+
+```{.default filename=".Rbuildignore"}
+^sequences\.BiocCheck$
+```
+
+Each line of `.Rbuildignore` is a regular expression: `^` and `$` mark the beginning
+and the end of the name, and `\.` means a dot.
+
+::: {.callout-note}
+
+### Key points
+
+- Functions live in `.R` files in the folder `R/`.
+- Check the input, and fail early with informative messages.
+- `{roxygen2}` creates help pages and the `NAMESPACE` file from comments that start
+with `#'`.
+- Keep functions short by moving parts of the code to internal functions 
+(if necessary).
+- To use a function from another package, add `@importFrom` to the 
+documentation, and the package to `DESCRIPTION`.
+- The development cycle: load, document, and repeat.
+- Use `check()` to see if your package works, and `BiocCheck()` to see if it 
+follows Bioconductor's guidelines.
+
+:::
+
+## Session info {.unnumbered}
+
+This document was created under the following conditions:
+
+```{r sessioninfo}
+#| echo: false
+sessioninfo::session_info()
+```
