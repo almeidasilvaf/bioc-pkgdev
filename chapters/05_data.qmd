@@ -1,0 +1,343 @@
+---
+execute: 
+  echo: true
+  eval: true
+  warning: false
+---
+
+# Adding data to a package {#sec-data}
+
+In this lesson, you will learn how to include data in your package. At the end of
+this lesson, you will be able to:
+
+- describe where data came from, so that others can reproduce them;
+- choose between the folders `data/` and `inst/extdata/`;
+- document data sets.
+
+Let's start by loading the packages we will use.
+
+```{r}
+#| message: false
+library(devtools)
+library(here)
+```
+
+```{r}
+#| include: false
+source(here::here("code", "functions_chapter_03.R"))
+```
+
+## Why include data?
+
+Examples, tests, and vignettes need data. So far, we have used toy sequences, but
+users will understand your functions better if they see them with
+real data. Data in a package involve three folders:
+
+| Folder | Content | Retrieving function |
+|:-------|:----------------|:-----------------|
+| `inst/scripts/` | Code used to create the data | - |
+| `inst/extdata/` | Raw files (e.g., FASTA, CSV, BAM) | `system.file()` |
+| `data/` | R objects (e.g., a data frame), in `.rda` files | `data()` |
+
+Data in a package should be **small**. The package cannot be larger than 10 MB, and
+no file can be larger than 5 MB. For larger data sets, see
+[ExperimentHub](https://bioconductor.org/packages/ExperimentHub). Before adding new
+data, check if there is something you can use in existing Bioconductor packages.
+
+### Our example data
+
+In this course, we will use sequences of a gene named *rbcL* from six plant species.
+This gene encodes the large subunit of RuBisCO, the enzyme that fixes CO~2~ during
+photosynthesis. It is in the genome of chloroplasts, and it is often used to identify
+plant species. We will create:
+
+1. a FASTA file with sequences: `plant_rbcL.fasta`.
+2. a data frame with the taxonomy of each species: `plant_taxonomy`.
+
+Sequences will be downloaded from [NCBI](https://www.ncbi.nlm.nih.gov/refseq/), and
+they are identified by the accession number of the chloroplast genome of each species.
+
+## Where do data come from? `inst/scripts/`
+
+In real life, data don't appear out of nowhere: you download them, filter them,
+and save them somewhere. The code you used to do this goes in the folder
+`inst/scripts/`. This is
+[required by Bioconductor](https://contributions.bioconductor.org/docs.html), because
+others should be able to understand where data come from, and to create them again.
+If there is no code (e.g., you downloaded a file by clicking on a website), write a
+text/Markdown file with the description of what you did, including links and dates.
+
+In your package, create the folders `inst/` and `inst/scripts/`. Then, create a file
+named `inst/scripts/make-plant_rbcL.R` with the following code:
+
+```{r}
+#| eval: false
+#| filename: "inst/scripts/make-plant_rbcL.R"
+# Data in inst/extdata/plant_rbcL.fasta and data/plant_taxonomy.rda
+# Source: NCBI RefSeq chloroplast genomes (https://www.ncbi.nlm.nih.gov/refseq/)
+
+library(Biostrings)
+library(here)
+
+plant_taxonomy <- data.frame(
+    name = c(
+        "NC_000932", "NC_001320", "NC_001666",
+        "NC_001879", "NC_007942", "NC_007957"
+    ),
+    species = c(
+        "Arabidopsis thaliana", "Oryza sativa", "Zea mays",
+        "Nicotiana tabacum", "Glycine max", "Vitis vinifera"
+    ),
+    family = c(
+        "Brassicaceae", "Poaceae", "Poaceae",
+        "Solanaceae", "Fabaceae", "Vitaceae"
+    ),
+    order = c(
+        "Brassicales", "Poales", "Poales",
+        "Solanales", "Fabales", "Vitales"
+    )
+)
+
+# Download the CDS of one genome and keep the rbcL gene
+getRbcl <- function(accession) {
+    url <- paste0(
+        "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi",
+        "?db=nuccore&rettype=fasta_cds_na&retmode=text&id=", accession
+    )
+    cds <- readDNAStringSet(url)
+    rbcl <- cds[grepl("[gene=rbcL]", names(cds), fixed = TRUE)]
+    stopifnot(length(rbcl) == 1)
+    Sys.sleep(1) # be nice to the NCBI servers
+    rbcl
+}
+
+plant_rbcL <- do.call(c, lapply(plant_taxonomy$name, getRbcl))
+names(plant_rbcL) <- plant_taxonomy$name
+
+# Save the sequences as raw data, and the data frame as an R object
+writeXStringSet(plant_rbcL, here("inst", "extdata", "plant_rbcL.fasta"))
+save(
+    plant_taxonomy, file = here("data", "plant_taxonomy.rda"), compress = "xz"
+)
+```
+
+The script above:
+
+1. creates a data frame with the taxonomy of each species;
+2. downloads the coding sequences (CDS) of each chloroplast genome, and keeps only
+the *rbcL* gene;
+3. saves the sequences to a FASTA file, and the data frame to an `.rda` file.
+
+Note how we build file paths with `here()`, from the package `{here}`. This
+function finds the main folder of your package (where the `DESCRIPTION` file is)
+and builds paths from there. For example, `here("data", "plant_taxonomy.rda")`
+always points to the file `plant_taxonomy.rda` in the folder `data/` of your
+package, no matter in which folder R is when you run the script.
+
+Before you run it, create the folders where the files will be saved:
+`inst/extdata/` and `data/`. Then, run the script.
+
+::: {.callout-note}
+
+### Why can we use `{Biostrings}` and `{here}` here?
+
+The script uses functions from `{Biostrings}` and `{here}`, but we don't need to
+add them to the `DESCRIPTION` file. Code in `inst/scripts/` is not executed when
+the package is built, checked, or installed. It is there only for documentation.
+
+:::
+
+If NCBI servers are down or refuse your requests for some reason, you can 
+copy the files `plant_rbcL.fasta` and `plant_taxonomy.rda` from the
+[GitHub repository of this course](https://github.com/almeidasilvaf/bioc-pkgdev)
+(folders `sequences/inst/extdata/` and `sequences/data/`, respectively) to 
+the same folders in your package.
+
+Now, we have the two files we need. Let's see how to use each of them.
+
+## Raw data: `inst/extdata/`
+
+All files in the `inst/` folder are copied as they are when the package is installed.
+By convention, raw data go in a subfolder named `extdata/` (for "external data").
+
+But how can users find the file we have just created? The folder where packages
+are installed is different in each computer, so we can't write the full path in our
+examples. Instead, we use `system.file()`, which finds files inside installed
+packages:
+
+```{r}
+#| eval: false
+fasta_file <- system.file("extdata", "plant_rbcL.fasta", package = "sequences")
+```
+
+Note that we don't include `inst/` in the path, because the content of this folder is
+moved to the main folder of the package during installation.
+
+```{r}
+#| include: false
+fasta_file <- here("sequences", "inst", "extdata", "plant_rbcL.fasta")
+load(here("sequences", "data", "plant_taxonomy.rda"))
+```
+
+Now, we can read the file with our own function:
+
+```{r}
+rbcl <- readFasta(fasta_file)
+
+# Inspect names and length of sequences, and the first 50 nucleotides
+nchar(rbcl)
+substr(rbcl, 1, 50)
+
+# Calculate GC content
+gcContent(rbcl)
+```
+
+All sequences have around 1,430 nucleotides and a GC content of 43-44%.
+
+::: {.callout-warning}
+
+### What if the file does not exist?
+
+`system.file()` does not throw an error if it can't find a file. Instead, it
+returns an empty string (`""`). If you get weird errors when reading a file,
+check if its path is empty.
+
+:::
+
+## R objects: `data/`
+
+The `data/` folder contains R objects that are ready to be used. In our script,
+we saved the data frame `plant_taxonomy` with:
+
+```{r}
+#| eval: false
+save(
+    plant_taxonomy, file = here("data", "plant_taxonomy.rda"), compress = "xz"
+)
+```
+
+The file must have the same name as the object, and the argument `compress`
+makes the file smaller. Now, users can load the data with:
+
+```{r}
+#| eval: false
+data(plant_taxonomy)
+```
+
+```{r}
+plant_taxonomy
+```
+
+::: {.callout-note}
+
+### What about `usethis::use_data()`?
+
+You may find this function in other tutorials. It also saves an object
+in `data/`, but it adds the line `LazyData: true` to your `DESCRIPTION`
+file, which Bioconductor
+[does not recommend](https://contributions.bioconductor.org/description.html).
+If you use it, remember to modify this line.
+
+:::
+
+## Documenting data
+
+Just like functions, all objects in `data/` must have a help page. Since there
+is no function above which we can write comments, we use the name of the 
+object between quotes. 
+
+Create a file named `R/data.R` with:
+
+```{r}
+#| eval: false
+#| filename: "R/data.R"
+#' Taxonomy of six plant species
+#'
+#' Taxonomic information on the species in the file
+#' `inst/extdata/plant_rbcL.fasta`, which contains sequences of the *rbcL* gene.
+#'
+#' @format A data frame with 6 rows (one per species) and 4 columns:
+#' \describe{
+#'   \item{name}{Character, NCBI accession of the chloroplast genome.}
+#'   \item{species}{Character, species name.}
+#'   \item{family}{Character, family name.}
+#'   \item{order}{Character, order name.}
+#' }
+#'
+#' @source NCBI RefSeq. See `inst/scripts/make-plant_rbcL.R` for the code
+#'     used to create it.
+#'
+#' @usage data(plant_taxonomy)
+#'
+#' @return A data frame.
+#'
+#' @examples
+#' data(plant_taxonomy)
+#' plant_taxonomy
+"plant_taxonomy"
+```
+
+There are two new tags here: `@format` describes the structure of the object, and
+`@source` says from where it came. Note how `@source` points to our script, so that
+users can see exactly how the data were created.
+
+::: {.callout-tip}
+
+### Practice
+
+1. Add the documentation of `plant_taxonomy` to your package. Then, load and
+document. Can you see the help page with `?plant_taxonomy`?
+
+2. The example in the documentation of `readFasta()` uses a toy file. Change it to
+use the new FASTA file.
+
+3. In which folder would you include each of the following?
+
+    a. A small VCF file, to show how to use a function that reads VCF files.
+    b. A data frame with 100 genes, used in the examples of many functions.
+    c. A BAM file with 2 GB.
+    d. The R code that selected the 100 genes in **b**.
+
+::: {.callout appearance="minimal" collapse="true"}
+
+### Show me the solutions
+
+```{r}
+#| eval: false
+# Q2
+#' @examples
+#' fasta_file <- system.file(
+#'     "extdata", "plant_rbcL.fasta", package = "sequences"
+#' )
+#' readFasta(fasta_file)
+```
+
+For question 3:
+
+a. `inst/extdata/`, because it is a raw file.
+b. `data/`, because it is an R object.
+c. None of them, because it is too large. Create a smaller file with some of the
+reads, or add it to ExperimentHub.
+d. `inst/scripts/`.
+
+:::
+:::
+
+**Reminder:** commit your changes and push them to GitHub.
+
+## Key points {.unnumbered}
+
+- The code that creates the data goes in `inst/scripts/`.
+- Raw files go in `inst/extdata/`, and users find them with `system.file()`.
+- R objects go in `data/`, and users load them with `data()`.
+- Objects in `data/` must be documented in a `.R` file.
+- Data in packages should be small.
+
+## Session info {.unnumbered}
+
+This document was created under the following conditions:
+
+```{r sessioninfo}
+#| echo: false
+sessioninfo::session_info()
+```
