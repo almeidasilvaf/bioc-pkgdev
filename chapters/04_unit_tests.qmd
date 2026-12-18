@@ -1,0 +1,311 @@
+---
+execute: 
+  echo: true
+  eval: true
+  warning: false
+---
+
+# Unit tests {#sec-tests}
+
+In this lesson, you will learn how to test your functions automatically. At the end
+of this lesson, you will be able to:
+
+- explain why tests are useful;
+- write unit tests with `{testthat}`;
+- choose what to test, including errors and edge cases;
+- find which parts of your code are not tested.
+
+Let's start by loading the packages we will use.
+
+```{r}
+#| message: false
+library(devtools)
+library(testthat)
+```
+
+```{r}
+#| include: false
+source(here::here("code", "functions_chapter_03.R"))
+```
+
+## Why write tests?
+
+You have been testing your functions already: you wrote `gcContent()`, executed it
+with some sequences, and checked if the result was correct. The problem is that
+you have to do this again after every change, and it is easy to forget something.
+
+A **unit test** is the same thing, but written in a file, so that it can be repeated
+at any time. The advantages of having tests are:
+
+- If you break something, you will know it immediately.
+- You can improve your code without fear. We will do this many times in this
+course: the functions will change, but tests will tell us if they still work.
+- Other people can see how the function is supposed to behave.
+
+## Setting up tests
+
+To prepare your package for unit tests, execute the following code **once**:
+
+```{r}
+#| eval: false
+usethis::use_testthat()
+```
+
+The `use_testthat()` function:
+
+- Creates a `tests/testthat.R` file, which executes all tests when the package 
+is checked. You don't need to change it.
+- Creates the `tests/testthat/` folder, where we will add our tests.
+- Adds `{testthat}` to the field `Suggests` in `DESCRIPTION`, because it is 
+only needed for tests. It also adds a line with the `{testthat}` version we
+used.
+
+## Writing a test
+
+Tests live in files that start with `test-`. Usually, there is one test file for each
+file in `R/`. Let's create a new file, and save it as
+`tests/testthat/test-gcContent.R`:
+
+```{r}
+#| filename: "tests/testthat/test-gcContent.R"
+test_that("gcContent() returns the proportion of G and C", {
+    seqs <- c(gene1 = "ATGGCC", gene2 = "ATAT", gene3 = "GCGC")
+
+    expect_equal(gcContent(seqs), c(gene1 = 4 / 6, gene2 = 0, gene3 = 1))
+})
+```
+
+A test has a **description** and one or more **expectations**, which are functions
+that start with `expect_`. Here, we used sequences for which we know the correct
+answer, and compared it with the output of our function.
+
+To execute all tests in your package, use:
+
+```{r}
+#| eval: false
+test()
+```
+
+You will see how many expectations failed or passed. What does a failure look like?
+Let's write a test that is wrong on purpose:
+
+```{r}
+#| error: true
+test_that("the GC content of ATGG is 0.6", {
+    expect_equal(gcContent("ATGG"), 0.6)
+})
+```
+
+The message shows the difference between what we obtained and what we expected.
+
+The expectations that you will use the most are:
+
+| Function | What it checks |
+|:---------|:---------------|
+| `expect_equal(x, y)` | `x` and `y` are equal (with some tolerance for numbers) |
+| `expect_true(x)`, `expect_false(x)` | `x` is `TRUE` or `FALSE` |
+| `expect_length(x, n)` | `x` has length `n` |
+| `expect_named(x, names)` | `x` has these names |
+| `expect_error(code, "text")` | The code throws an error with this message |
+| `expect_warning(code, "text")` | The code throws a warning with this message |
+| `expect_s4_class(x, "class")` | `x` is an S4 object of this class |
+
+## What should you test?
+
+The first test only checked if the function works with normal sequences. However,
+most problems happen when the input is unusual. Good tests also include **edge
+cases** and **errors**:
+
+```{r}
+#| filename: "tests/testthat/test-gcContent.R"
+test_that("gcContent() handles edge cases", {
+    expect_equal(gcContent("atggcc"), gcContent("ATGGCC"))
+    expect_equal(gcContent(""), NaN)
+    expect_length(gcContent(character()), 0)
+    expect_error(gcContent(c("ATGG", NA)), "missing values")
+})
+```
+
+Here, we check if lower and upper case letters give the same results, and what
+happens with an empty sequence, with no sequences at all, and with missing values.
+
+Note that in `expect_error()` we include part of the error message. Without it,
+the test would pass with *any* error, including one that has nothing to do with
+missing values.
+
+As a rule of thumb, test:
+
+1. What the function does when everything is right.
+2. All options of each argument.
+3. Edge cases: missing values, empty inputs, wrong lengths, etc.
+4. All errors and warnings that your code can throw.
+
+You don't need to test functions from other packages, or to write many
+tests that check the same thing. And whenever you find a bug, write a test that
+reproduces it before you fix it, so that it never comes back.
+
+::: {.callout-tip}
+
+### Practice
+
+Create a file named `tests/testthat/test-readFasta.R` with tests for the function
+`readFasta()`. Use the following code to create a toy FASTA file at the
+beginning of this file:
+
+```{r}
+#| filename: "tests/testthat/test-readFasta.R"
+# Create a toy FASTA file with 2 sequences, one of them in multiple lines
+fasta_file <- tempfile(fileext = ".fasta")
+writeLines(c(">gene1", "ATGG", "cc", ">gene2", "ATAT"), fasta_file)
+```
+
+Write tests to check if:
+
+1. All sequences are read correctly.
+2. A record with a header, but without a sequence, returns an empty string.
+3. There is an error if the file does not exist, if `file` is not a character of
+length 1, and if the file is not a FASTA file.
+
+::: {.callout appearance="minimal" collapse="true"}
+
+### Show me the solutions
+
+```{r}
+# Q1
+test_that("readFasta() reads all sequences", {
+    expect_equal(readFasta(fasta_file), c(gene1 = "ATGGCC", gene2 = "ATAT"))
+})
+
+# Q2
+test_that("readFasta() keeps records without a sequence", {
+    empty_record <- tempfile(fileext = ".fasta")
+    writeLines(c(">gene1", ">gene2", "ATAT"), empty_record)
+
+    expect_equal(readFasta(empty_record), c(gene1 = "", gene2 = "ATAT"))
+})
+```
+
+```{r}
+#| filename: "tests/testthat/test-readFasta.R"
+# Q3
+test_that("readFasta() throws errors for invalid input", {
+    not_fasta <- tempfile()
+    writeLines("ATGGCC", not_fasta)
+    empty_file <- tempfile()
+    file.create(empty_file)
+
+    expect_error(readFasta("file_that_does_not_exist.fa"), "File not found")
+    expect_error(readFasta(1), "must be a character")
+    expect_error(readFasta(c("a.fa", "b.fa")), "length 1")
+    expect_error(readFasta(not_fasta), "not a FASTA file")
+    expect_error(readFasta(empty_file), "not a FASTA file")
+})
+```
+
+:::
+:::
+
+## How much of your code is tested?
+
+**Test coverage** is the percentage of lines of code that are executed by your
+tests. The package `{covr}` calculates it at the package-level (i.e., global 
+coverage) and for each `.R` file in the `R/` folder:
+
+```{r}
+#| eval: false
+covr::package_coverage()
+```
+
+To see which lines were not executed, use `covr::report()` to explore an
+interactive report. To demonstrate how it helps, let's see what happens if 
+we only have the first test for `readFasta()`:
+
+```{r}
+# Create a file with a single test
+test_file <- tempfile(fileext = ".R")
+writeLines(
+    c(
+        'fasta_file <- tempfile()',
+        'writeLines(c(">gene1", "ATGG"), fasta_file)',
+        'testthat::expect_equal(readFasta(fasta_file), c(gene1 = "ATGG"))'
+    ),
+    test_file
+)
+
+# Calculate coverage of the functions we have so far
+coverage <- covr::file_coverage(
+    here::here("code", "functions_chapter_03.R"), test_file
+)
+covr::percent_coverage(coverage)
+
+# Which lines were never executed?
+missed <- covr::zero_coverage(coverage)
+missed[, c("functions", "line")]
+```
+
+Besides the whole `gcContent()` function, for which we had no tests here, the
+lines that were not executed are the ones that throw errors.
+
+Try to have a high coverage (>80% is a good rule of thumb), but keep in mind 
+that **100% is not a goal in itself**. Following Goodhart's Law, "when
+a measure becomes a target, it ceases to be a good measure".
+Coverage only tells you that a line was executed, not that the result was
+correct.
+
+::: {.callout-tip}
+
+### Practice
+
+1. Calculate the test coverage of your package. Are there any lines that were not
+executed?
+
+2. The following test leads to a coverage of 100% for a function. Is it a
+good test?
+
+```{r}
+#| eval: false
+gcPercentage <- function(x) {
+    percentage <- gcContent(x) * 10
+    percentage
+}
+
+test_that("gcPercentage() works", {
+    expect_length(gcPercentage("ATGG"), 1)
+})
+```
+
+::: {.callout appearance="minimal" collapse="true"}
+
+### Show me the solutions
+
+2. No. The function is wrong, because it should multiply by 100, but the test
+only checks the length of the output. A better expectation is
+`expect_equal(gcPercentage("ATGG"), 50)`.
+
+:::
+:::
+
+**Reminder:** commit your changes and push them to GitHub.
+
+::: {.callout-note}
+
+### Key points
+
+- Unit tests check automatically if your functions do what they should.
+- Tests live in `tests/testthat/`, in files that start with `test-`.
+- Test normal cases, edge cases, and errors.
+- Write tests right after you write a function, and execute them with
+`test()` after each change.
+- Coverage shows you what is *not* tested, but it does not tell you if tests are
+good.
+
+:::
+
+## Session info {.unnumbered}
+
+This document was created under the following conditions:
+
+```{r sessioninfo}
+#| echo: false
+sessioninfo::session_info()
+```
