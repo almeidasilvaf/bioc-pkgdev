@@ -80,13 +80,13 @@ library(Biostrings)
 library(here)
 
 plant_taxonomy <- data.frame(
-    name = c(
-        "NC_000932", "NC_001320", "NC_001666",
-        "NC_001879", "NC_007942", "NC_007957"
-    ),
     species = c(
         "Arabidopsis thaliana", "Oryza sativa", "Zea mays",
         "Nicotiana tabacum", "Glycine max", "Vitis vinifera"
+    ),
+    genus = c(
+        "Arabidopsis", "Oryza", "Zea",
+        "Nicotiana", "Glycine", "Vitis"
     ),
     family = c(
         "Brassicaceae", "Poaceae", "Poaceae",
@@ -95,6 +95,11 @@ plant_taxonomy <- data.frame(
     order = c(
         "Brassicales", "Poales", "Poales",
         "Solanales", "Fabales", "Vitales"
+    ),
+    # Row names are NCBI accessions of chloroplast genomes
+    row.names = c(
+        "NC_000932", "NC_001320", "NC_001666",
+        "NC_001879", "NC_007942", "NC_007957"
     )
 )
 
@@ -111,8 +116,8 @@ getRbcl <- function(accession) {
     rbcl
 }
 
-plant_rbcL <- do.call(c, lapply(plant_taxonomy$name, getRbcl))
-names(plant_rbcL) <- plant_taxonomy$name
+plant_rbcL <- do.call(c, lapply(rownames(plant_taxonomy), getRbcl))
+names(plant_rbcL) <- rownames(plant_taxonomy)
 
 # Save the sequences as raw data, and the data frame as an R object
 writeXStringSet(plant_rbcL, here("inst", "extdata", "plant_rbcL.fasta"))
@@ -123,7 +128,8 @@ save(
 
 The script above:
 
-1. creates a data frame with the taxonomy of each species;
+1. creates a data frame with the taxonomy of each species, using the accessions of
+the chloroplast genomes as row names;
 2. downloads the coding sequences (CDS) of each chloroplast genome, and keeps only
 the *rbcL* gene;
 3. saves the sequences to a FASTA file, and the data frame to an `.rda` file.
@@ -256,10 +262,12 @@ Create a file named `R/data.R` with:
 #' Taxonomic information on the species in the file
 #' `inst/extdata/plant_rbcL.fasta`, which contains sequences of the *rbcL* gene.
 #'
-#' @format A data frame with 6 rows (one per species) and 4 columns:
+#' @format A data frame with 6 rows (one per species) and 4 columns. Row names
+#' are the NCBI accessions of the chloroplast genomes, which are also the names
+#' of the sequences in the FASTA file.
 #' \describe{
-#'   \item{name}{Character, NCBI accession of the chloroplast genome.}
 #'   \item{species}{Character, species name.}
+#'   \item{genus}{Character, genus name.}
 #'   \item{family}{Character, family name.}
 #'   \item{order}{Character, order name.}
 #' }
