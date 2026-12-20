@@ -1,0 +1,661 @@
+---
+execute: 
+  echo: true
+  eval: true
+  warning: false
+---
+
+# Extending Bioconductor classes {#sec-extending}
+
+In the previous lesson, we created classes from scratch to learn how S4 works. In this
+lesson, you will learn what you should do (if possible) in a real package: 
+build on classes that already exist. At the end of this lesson, you will be able to:
+
+- decide between reusing, extending, and creating a class;
+- extend a Bioconductor class with a new slot;
+- check that the data in the new slot follow some rules;
+- keep the new slot in sync with the rest of the object;
+- use methods from the parent class with `callNextMethod()`.
+
+Let's start by loading the packages we will use.
+
+```{r}
+#| message: false
+library(devtools)
+library(here)
+library(Biostrings)
+library(S4Vectors)
+library(BiocBaseUtils)
+```
+
+```{r}
+#| include: false
+# State of the package after chapter 6, with the R version of `gcContent()`
+setGeneric("gcContent", function(x) standardGeneric("gcContent"))
+setMethod("gcContent", "character", function(x) {
+    gc <- nchar(gsub("[^GCgc]", "", x))
+    cont <- gc / nchar(x)
+
+    cont
+})
+```
+
+## The problem
+
+We have sequences of the *rbcL* gene from six plant species, and a data frame with the
+taxonomy of each species:
+
+```{r}
+# Read sequences
+fasta_file <- here("sequences", "inst", "extdata", "plant_rbcL.fasta")
+rbcl <- readDNAStringSet(fasta_file)
+rbcl
+
+# Load taxonomy
+load(here("sequences", "data", "plant_taxonomy.rda"))
+plant_taxonomy
+```
+
+We would like to have everything in a single object, so that we can, for 
+instance, select all sequences from a particular plant family (e.g., all 
+grasses, Poaceae family). How can we do that?
+
+## Option 1: reuse an existing class
+
+First, let's check if an existing class already does what we need. In fact, it does. All
+`DNAStringSet` objects can store **metadata columns**, which you can access with
+`mcols()`. They are stored in a `DataFrame`, which is Bioconductor's version of a data
+frame:
+
+```{r}
+rbcl_mcols <- rbcl
+mcols(rbcl_mcols) <- plant_taxonomy
+mcols(rbcl_mcols)
+```
+
+If we subset the object, metadata columns are subset too:
+
+```{r}
+grasses <- rbcl_mcols[mcols(rbcl_mcols)$family == "Poaceae"]
+grasses
+mcols(grasses)
+```
+
+We didn't have to write a single line of code for this. **For many packages, this is
+the right solution, and you should stop here.**
+
+## Option 2: extend an existing class
+
+When does it make sense to extend a class? Metadata columns are flexible, and
+that is also their weakness: they can contain anything. Nothing prevents us from
+adding a column with a typo (e.g., `famly`), or a column that has nothing to do
+with taxonomy (e.g., `color`). Besides, when we created the object above, we assumed
+that the rows of `plant_taxonomy` were in the same order as the sequences. If
+they weren't, we would have assigned sequences to the wrong species, and nobody
+would have told us:
+
+```{r}
+shuffled <- rbcl
+mcols(shuffled) <- plant_taxonomy[6:1, ] # rows in the wrong order
+names(shuffled)
+mcols(shuffled)
+```
+
+It makes sense to extend a class if you need at least one of these:
+
+- **Guarantees:** your functions can only work if some data are there, and are correct.
+- **Behavior:** your objects need methods that are different from the ones in the original
+class.
+- **Additional data:** your objects need to store data that do not fit in the slots
+of the original class. This is how many Bioconductor classes evolved. For example,
+the class `SummarizedExperiment` (from `r BiocStyle::Biocpkg("SummarizedExperiment")`) was extended
+to create `SingleCellExperiment` (from `r BiocStyle::Biocpkg("SingleCellExperiment")`), with extra
+slots for data that are specific to single-cell experiments (e.g., results of
+dimensionality reduction). `SingleCellExperiment`, in turn, was extended to create
+`TreeSummarizedExperiment` (from `r BiocStyle::Biocpkg("TreeSummarizedExperiment")`), with extra
+slots for trees (e.g., phylogenies) that describe the relationships between rows or
+columns, and `GraphExperiment` (from `r BiocStyle::Biocpkg("GraphExperiment")`), with extra slots for
+networks of associations between features (rows) or observations (columns).
+
+Let's say that this is our case: we are writing many functions that use the taxonomy
+of sequences, and they all need to trust that:
+
+1. there is one row of taxonomic information for each sequence;
+2. rows match the sequences. Just like the class `SummarizedExperiment`
+requires the row names of `colData` to be the names of the samples, we will require
+the row names of the taxonomy to be the names of the sequences;
+3. columns are taxonomic ranks, such as `species`, `genus`, and `family`.
+
+We will create a class named `TaxDNAStringSet`, which is a `DNAStringSet` with
+one additional slot, and a validity function that checks all of the above.
+
+### Getting to know the parent class
+
+Before extending a class, take a look at it:
+
+```{r}
+showClass("DNAStringSet")
+```
+
+There are two things to note here. First, `DNAStringSet` has many slots, and some of them
+are complicated. We don't need to understand or to touch any of them. Second, it
+inherits from many other classes. Our class will inherit from all of them too.
+
+### Creating the class
+
+We already know how to do that: use `contains` to inherit from `DNAStringSet`, and add a
+new slot and a validity function. But first, which ranks should we allow? We will
+accept the main ranks used in evolutionary biology and systematics, and the `super`
+and `sub` versions that exist for some of them (e.g., `superorder` and `subfamily`).
+Note that not all ranks have them: there is no `subdomain`, for instance. We will
+need this list in the validity function, so let's create an internal function that
+returns it. Add this code to `R/AllClasses.R`:
+
+```{r}
+#| filename: "R/AllClasses.R"
+# Taxonomic ranks allowed as columns of the slot 'taxonomy', from the highest
+# to the lowest
+.validRanks <- function() {
+    ranks <- c(
+        "domain",
+        "superkingdom", "kingdom", "subkingdom",
+        "superphylum", "phylum", "subphylum",
+        "superclass", "class", "subclass",
+        "superorder", "order", "suborder",
+        "superfamily", "family", "subfamily",
+        "genus", "subgenus",
+        "species", "subspecies"
+    )
+
+    ranks
+}
+```
+
+```{r}
+.validRanks()
+```
+
+Now, let's create the class:
+
+```{r}
+#| filename: "R/AllClasses.R"
+setClass(
+    "TaxDNAStringSet",
+    contains = "DNAStringSet",
+    slots = c(taxonomy = "DataFrame"),
+    validity = function(object) {
+        msg <- character()
+        if(nrow(object@taxonomy) != length(object)) {
+            msg <- c(msg, "'taxonomy' must have one row per sequence.")
+        } else if(!identical(rownames(object@taxonomy), names(object))) {
+            msg <- c(msg, "Row names of 'taxonomy' must be the sequence names.")
+        }
+        invalid <- setdiff(colnames(object@taxonomy), .validRanks())
+        if(length(invalid) > 0) {
+            msg <- c(msg, paste(
+                "Invalid taxonomic ranks:", paste(invalid, collapse = ", ")
+            ))
+        }
+        if(length(msg) == 0) msg <- TRUE
+
+        msg
+    }
+)
+```
+
+We only need to check what is new. When an object is created, R also executes the validity
+functions of all parent classes. Note that we only compare row names with
+sequence names if the number of rows is correct (hence the `else if`), because
+otherwise they could never be identical.
+
+### Writing the constructor
+
+Our constructor needs a `DNAStringSet` object with names, and a data frame with one
+column for each taxonomic rank and sequence names as row names. It uses row names to
+match rows and sequences, so it doesn't matter if they are in a different order.
+Add it to a new file named `R/TaxDNAStringSet.R`:
+
+```{r}
+#| filename: "R/TaxDNAStringSet.R"
+TaxDNAStringSet <- function(x, taxonomy) {
+    if(!is(x, "DNAStringSet") || is.null(names(x))) {
+        stop("'x' must be a DNAStringSet object with names.")
+    }
+    if(anyDuplicated(rownames(taxonomy))) {
+        stop("'taxonomy' cannot have duplicated row names.")
+    }
+    idx <- match(names(x), rownames(taxonomy))
+    if(anyNA(idx)) {
+        stop(
+            "Sequences not found in 'taxonomy': ",
+            paste(names(x)[is.na(idx)], collapse = ", ")
+        )
+    }
+
+    # Sort rows to match the sequences
+    taxonomy <- DataFrame(taxonomy)[idx, , drop = FALSE]
+    tax_seqs <- new("TaxDNAStringSet", x, taxonomy = taxonomy)
+
+    tax_seqs
+}
+```
+
+Note how we use `new()`: the argument without a name (`x`) is an object of the parent
+class, and R copies all of its slots to the new object. Then, we only need
+to fill the new slot. We don't need to check the columns of `taxonomy` here,
+because `new()` executes the validity function.
+
+```{r}
+tax_rbcl <- TaxDNAStringSet(rbcl, plant_taxonomy)
+tax_rbcl
+```
+
+Let's also write an accessor:
+
+```{r}
+#| filename: "R/AllGenerics.R"
+setGeneric("taxonomy", function(x) standardGeneric("taxonomy"))
+```
+
+```{r}
+#| filename: "R/TaxDNAStringSet.R"
+setMethod("taxonomy", "TaxDNAStringSet", function(x) x@taxonomy)
+```
+
+```{r}
+taxonomy(tax_rbcl)
+```
+
+### Inheritance and its advantages
+
+Because a `TaxDNAStringSet` object is also a `DNAStringSet` object, everything 
+that works for the latter also works for the former, including functions from 
+other packages:
+
+```{r}
+is(tax_rbcl, "DNAStringSet")
+
+width(tax_rbcl)
+letterFrequency(tax_rbcl, "GC")
+translate(tax_rbcl)
+```
+
+Compare it with the previous lesson, where we had to write all methods
+ourselves. That is why extending a class is better than creating a new one.
+
+::: {.callout-tip}
+
+### Practice
+
+1. What happens if you use `TaxDNAStringSet()` with a data frame in which one of the
+species is missing (e.g., `plant_taxonomy[-1, ]`)? And if rows are in a different order
+(e.g., `plant_taxonomy[6:1, ]`)? And if the name of a column has a typo
+(e.g., `famly` instead of `family`)?
+
+2. Our function `gcContent()` does not work with `DNAStringSet` objects yet. Write a
+method for `XStringSet`, which is the parent class of `DNAStringSet`, `RNAStringSet`,
+and others. Hint: use `letterFrequency()` with the argument `as.prob = TRUE`. Does it
+also work for `TaxDNAStringSet` objects?
+
+::: {.callout appearance="minimal" collapse="true"}
+
+### Show me the solutions
+
+```{r}
+#| error: true
+# Q1
+TaxDNAStringSet(rbcl, plant_taxonomy[-1, ])
+
+shuffled <- TaxDNAStringSet(rbcl, plant_taxonomy[6:1, ])
+identical(taxonomy(shuffled), taxonomy(tax_rbcl))
+
+typo <- plant_taxonomy
+names(typo)[names(typo) == "family"] <- "famly"
+TaxDNAStringSet(rbcl, typo)
+```
+
+```{r}
+#| filename: "R/gcContent.R"
+# Q2
+setMethod("gcContent", "XStringSet", function(x) {
+    gc <- letterFrequency(x, letters = "GC", as.prob = TRUE)
+    cont <- gc[, 1]
+    names(cont) <- names(x)
+
+    cont
+})
+```
+
+```{r}
+gcContent(tax_rbcl)
+```
+
+It works, because `TaxDNAStringSet` inherits from `DNAStringSet`, which inherits from
+`XStringSet`. In the package, you need to add the tags
+`@importFrom Biostrings letterFrequency` and
+`@importClassesFrom Biostrings XStringSet`.
+
+:::
+:::
+
+## Keeping slots in sync
+
+Our class looks great, but there is a serious problem. Let's select the first two
+sequences:
+
+```{r}
+first_two <- tax_rbcl[1:2]
+first_two
+```
+
+It seems to be fine, and there were no errors. But look at the new slot:
+
+```{r}
+#| error: true
+length(first_two)
+nrow(first_two@taxonomy)
+
+validObject(first_two)
+```
+
+There are two sequences, but six rows in the taxonomy data. The object is
+**corrupted, and R did not tell us anything** until we asked.
+
+Why did this happen? We didn't write a method for `[`, so R used the one that our
+class inherited from `DNAStringSet` (written by the developers of
+`r BiocStyle::Biocpkg("S4Vectors")`). This method doesn't know that our new slot
+exists, so it didn't touch it. We could write our own method for `[`, but we would
+also need methods for `rev()`, `c()`, `head()`, and many other functions.
+
+Fortunately, there is a simpler solution. Slots that have one element for each element
+of the object (here, one for each sequence) are called **parallel slots**. Functions
+like `[`, `rev()`, `c()`, and `head()` modify all parallel slots at once, and they find
+out which slots are parallel with the function `parallel_slot_names()`:
+
+```{r}
+parallel_slot_names(rbcl)
+```
+
+`DNAStringSet` objects have two parallel slots: `ranges`, which stores (among other
+things) the names of the sequences, and `elementMetadata`, which stores the metadata
+columns. Our slot `taxonomy` is missing from this list. To add it, we write a
+`parallel_slot_names()` method for our class that returns the parallel slots of the
+parent class (with `callNextMethod()`), followed by our slot:
+
+```{r}
+#| filename: "R/TaxDNAStringSet.R"
+setMethod("parallel_slot_names", "TaxDNAStringSet", function(x) {
+    # New slots go last: length() is obtained from the first one
+    slot_names <- c(callNextMethod(), "taxonomy")
+
+    slot_names
+})
+```
+
+Note that our slot goes at the end of the list. This is important, because
+functions like `length()` count the elements of the object using the first parallel
+slot, which must be the one from the parent class.
+
+Let's try again:
+
+```{r}
+# Select sequences in a different order
+taxonomy(tax_rbcl[c(5, 1)])
+
+# Combine two objects
+nrow(taxonomy(c(tax_rbcl, tax_rbcl)))
+```
+
+With this small method, the taxonomy now follows the sequences when we subset,
+reorder, or combine objects.
+
+### Renaming sequences
+
+What happens if we rename the sequences?
+
+```{r}
+#| error: true
+renamed <- tax_rbcl
+names(renamed) <- paste0("seq", 1:6)
+rownames(taxonomy(renamed))
+
+validObject(renamed)
+```
+
+Again, our object is corrupted without any warning. The method for `names<-` comes
+from the parent class, so it only changes the names of the sequences, and it
+doesn't execute the validity function. This is the price we pay for storing names in
+two places. To fix it, we need a method that **behaves differently** from the one in
+the parent class: it changes the names of the sequences (using the method of the
+parent class), and then the row names of the taxonomy:
+
+```{r}
+#| filename: "R/TaxDNAStringSet.R"
+setReplaceMethod("names", "TaxDNAStringSet", function(x, value) {
+    x <- callNextMethod()
+    tax <- taxonomy(x)
+    rownames(tax) <- names(x)
+    x <- setSlots(x, taxonomy = tax)
+
+    x
+})
+```
+
+```{r}
+renamed <- tax_rbcl
+names(renamed) <- paste0("seq", 1:6)
+taxonomy(renamed)
+validObject(renamed)
+```
+
+Now, the taxonomy follows the sequences everywhere.
+
+::: {.callout-warning}
+
+### Always try to break your class
+
+This kind of problem is easy to miss, because everything seems to work. Whenever you
+extend a class and add a slot, test what happens when you subset, combine, reverse, and
+rename your objects, and check if they are still valid with `validObject()`. Then, add these cases to your unit tests.
+
+:::
+
+There is still one thing that does not work: replacing sequences of our
+object with sequences that have no taxonomy.
+
+```{r}
+#| error: true
+tax_rbcl[1] <- DNAStringSet("ATGG")
+```
+
+An error is the right outcome, because we don't know the taxonomy of the new
+sequence, although the message could be much clearer. No class is perfect, and it is
+fine to have limitations, as long as you know (and document) them.
+
+::: {.callout-tip}
+
+### Practice
+
+1. When we print a `TaxDNAStringSet` object, there is no sign of the taxonomy. Write a
+`show()` method that displays what `DNAStringSet` objects display, followed by a line with
+the names of the taxonomic ranks. Hint: use `callNextMethod()`.
+
+2. Write a function named `subsetByTaxon()` that selects sequences by taxon. It should
+have three arguments: `x` (the object), `rank` (e.g., "family"), and `value` (e.g.,
+"Poaceae").
+
+::: {.callout appearance="minimal" collapse="true"}
+
+### Show me the solutions
+
+```{r}
+#| filename: "R/TaxDNAStringSet.R"
+# Q1
+setMethod("show", "TaxDNAStringSet", function(object) {
+    callNextMethod()
+    ranks <- colnames(taxonomy(object))
+    cat("taxonomy:", paste(ranks, collapse = ", "), "\n")
+})
+
+# Q2
+subsetByTaxon <- function(x, rank, value) {
+    tax <- taxonomy(x)
+    if(!rank %in% colnames(tax)) {
+        stop("'", rank, "' is not a column of the taxonomy data.")
+    }
+    selected <- x[tax[[rank]] %in% value]
+
+    selected
+}
+```
+
+```{r}
+subsetByTaxon(tax_rbcl, rank = "family", value = "Poaceae")
+```
+
+:::
+:::
+
+## Adding the class to the package
+
+As usual, we need to add the documentation, and the packages we used to `DESCRIPTION`.
+There is a new tag here: to extend a class from another package, import it with
+`@importClassesFrom`:
+
+```{r}
+#| eval: false
+#| filename: "R/AllClasses.R"
+#' DNA sequences with taxonomic information
+#'
+#' The `TaxDNAStringSet` class extends
+#' [DNAStringSet][Biostrings::DNAStringSet-class] with a data frame that
+#' contains the taxonomy of each sequence.
+#'
+#' @slot taxonomy A [DataFrame][S4Vectors::DataFrame-class] with one row per
+#'     sequence, and one column per taxonomic rank. Row names must be
+#'     identical to the names of the sequences. Allowed ranks are `domain`,
+#'     `kingdom`, `phylum`, `class`, `order`, `family`, `genus`, and
+#'     `species`, and the following `super` and `sub` ranks:
+#'     `superkingdom`, `subkingdom`, `superphylum`, `subphylum`, `superclass`,
+#'     `subclass`, `superorder`, `suborder`, `superfamily`, `subfamily`,
+#'     `subgenus`, and `subspecies`.
+#'
+#' @name TaxDNAStringSet-class
+#' @importClassesFrom Biostrings DNAStringSet
+#' @importClassesFrom S4Vectors DataFrame
+#' @exportClass TaxDNAStringSet
+```
+
+```{.default filename="DESCRIPTION"}
+Imports: 
+    BiocBaseUtils,
+    BiocGenerics,
+    Biostrings,
+    methods,
+    S4Vectors,
+    stats,
+    utils
+```
+
+Don't forget to write tests. The most important ones verify if the taxonomy
+follows the sequences, and if invalid objects are detected:
+
+```{r}
+#| filename: "tests/testthat/test-TaxDNAStringSet.R"
+#| eval: false
+seqs <- Biostrings::DNAStringSet(c(s1 = "ATGG", s2 = "CCCC", s3 = "ATAT"))
+tax <- data.frame(
+    family = c("Poaceae", "Fabaceae", "Poaceae"),
+    row.names = c("s3", "s1", "s2") # not in the same order as the sequences
+)
+x <- TaxDNAStringSet(seqs, tax)
+
+test_that("taxonomy follows the sequences", {
+    expect_equal(taxonomy(x[c(3, 1)])$family, c("Poaceae", "Fabaceae"))
+    expect_equal(rownames(taxonomy(rev(x))), c("s3", "s2", "s1"))
+    expect_equal(nrow(taxonomy(c(x, x))), 6)
+})
+
+test_that("renaming sequences also renames the taxonomy", {
+    names(x) <- c("a", "b", "c")
+    expect_equal(rownames(taxonomy(x)), c("a", "b", "c"))
+    expect_true(validObject(x))
+})
+
+test_that("invalid objects are detected", {
+    typo <- data.frame(famly = c("A", "B", "C"), row.names = c("s1", "s2", "s3"))
+    expect_error(TaxDNAStringSet(seqs, typo), "Invalid taxonomic ranks: famly")
+})
+```
+
+**Reminder:** load, document, test, and commit your changes.
+
+## Which option should you choose?
+
+To summarize, whenever you need a data structure to represent data in your
+package, ask yourself these questions:
+
+```{mermaid}
+%%| echo: false
+%%| fig-align: center
+flowchart TD
+    A["Is there a class<br/>for my data?"] -- Yes --> B["Can metadata columns or<br/>other slots store<br/>everything I need?"]
+    A -- No --> E["Create a new class<br/>from scratch"]
+    B -- Yes --> C["Reuse the class"]
+    B -- "No, I need guarantees,<br/>different behavior,<br/>or more data" --> D["Extend the class"]
+```
+
+::: {.callout-tip}
+
+### Practice
+
+For each situation below, would you reuse a class, extend a class, or create a new one?
+Discuss it with the person next to you.
+
+1. You have a matrix of gene expression, and a data frame describing the samples.
+2. You have genomic coordinates of genes, and a score for each gene.
+3. You have DNA sequences of the same gene from many individuals, and all functions
+in your package need the geographic coordinates (latitude and longitude) of where
+each individual was sampled. Coordinates must always be valid (e.g., latitudes
+between -90 and 90), and they must follow the sequences when you subset them.
+4. You have a list with three data frames, and only one function in your package
+uses it.
+
+::: {.callout appearance="minimal" collapse="true"}
+
+### Show me the solutions
+
+1. Reuse `SummarizedExperiment`.
+2. Reuse `GRanges` (from `r BiocStyle::Biocpkg("GenomicRanges")`), and store the score in a metadata column.
+3. Extend `DNAStringSet`, with a new slot for the coordinates (e.g., a `DataFrame`
+with the columns `latitude` and `longitude`), a validity function that checks their
+values, and a `parallel_slot_names()` method to keep them in sync with the
+sequences. Metadata columns could store the coordinates, but they would not
+guarantee that values are valid.
+4. None of them. A simple list is fine. Not everything needs a class.
+
+:::
+:::
+
+## Key points {.unnumbered}
+
+- Reuse first, extend second, create last.
+- Metadata columns (`mcols()`) are often all you need.
+- Extend a class when you need guarantees, a different behavior, or more data.
+- Use validity functions to enforce rules on new slots (e.g., allowed values and
+matching names).
+- With `contains`, your class inherits all slots and methods of the parent class.
+- New slots are not subset automatically: use `parallel_slot_names()` to keep 
+them in sync, or write a `[` method for your class.
+- If you store the same information in two places (e.g., names), write methods
+that keep both copies in sync.
+- `callNextMethod()` executes the method of the parent class.
+
+## Session info {.unnumbered}
+
+This document was created under the following conditions:
+
+```{r sessioninfo}
+#| echo: false
+sessioninfo::session_info()
+```
