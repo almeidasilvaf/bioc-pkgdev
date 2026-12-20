@@ -32,7 +32,7 @@ need? Create a class that inherits from it, and add only what is missing.
 3. **Create** a new class from scratch, but only if you can't do 1 or 2.
 
 For DNA and RNA sequences, the correct answer is number 1: the package
-`{Biostrings}` already has the classes `DNAStringSet` and `RNAStringSet`. What we do
+`r BiocStyle::Biocpkg("Biostrings")` already has the classes `DNAStringSet` and `RNAStringSet`. What we do
 here is for learning purposes only. In @sec-extending, we will do things
 the right way, and extend one of these classes.
 
@@ -499,7 +499,7 @@ sequences, and invalid objects are never created.
 ### Reusing generics
 
 Before creating a generic, check if there is already one that does the same
-thing. For instance, let's write an accessor for the alphabet. `{Biostrings}` already
+thing. For instance, let's write an accessor for the alphabet. `r BiocStyle::Biocpkg("Biostrings")` already
 has a generic for that:
 
 ```{r}
@@ -516,7 +516,7 @@ setMethod("alphabet", "GenericSeq", function(x, ...) x@alphabet)
 
 If we created our own generic `alphabet()`, users who load both packages would have
 two functions with the same name, and one of them would hide the other. Also, people
-who know `{Biostrings}` already know what `alphabet()` does.
+who know `r BiocStyle::Biocpkg("Biostrings")` already know what `alphabet()` does.
 
 To use a generic from another package in *your* package, import it like any
 other function: `@importFrom Biostrings alphabet`.
@@ -574,7 +574,7 @@ as(dna, "character")
 
 Coercion methods are especially useful to convert objects between classes from
 different packages. For instance, users of our package might want to use
-the many functions that `{Biostrings}` has for `DNAStringSet` objects. Let's
+the many functions that `r BiocStyle::Biocpkg("Biostrings")` has for `DNAStringSet` objects. Let's
 make it easy for them:
 
 ```{r}
@@ -591,7 +591,7 @@ dna_set
 ```
 
 Now, `dna_set` is a `DNAStringSet` object, so users can use any function from
-`{Biostrings}` on it.
+`r BiocStyle::Biocpkg("Biostrings")` on it.
 
 Documenting coercion methods is a bit different from other methods. We will see
 how in @sec-documenting-s4.
@@ -600,7 +600,7 @@ how in @sec-documenting-s4.
 
 ### Practice
 
-1. The package `{BiocGenerics}` has a generic named `width()`, which returns the length
+1. The package `r BiocStyle::Biocpkg("BiocGenerics")` has a generic named `width()`, which returns the length
 of each sequence in a `DNAStringSet` object. Write a method for `GenericSeq` objects.
 
 2. The functions below do the same thing. Which one is better, and why?
@@ -710,7 +710,7 @@ setMethod("[", "GenericSeq", function(x, i, j, ..., drop = TRUE) {
 
 The arguments must be the same as in the generic, so we have to include `j` and `drop`
 even if we don't use them. The function `setSlots()`, from the package
-`{BiocBaseUtils}`, creates a copy of `x` with new values for some slots, and checks
+`r BiocStyle::Biocpkg("BiocBaseUtils")`, creates a copy of `x` with new values for some slots, and checks
 if the new object is valid. The identifiers and the sequences are always subset
 together, so they can't get out of sync.
 
@@ -740,7 +740,7 @@ only one thing: replace slots.
 All methods so far do the same thing for DNA and RNA. But the real power of S4 is
 that the same function can do different things, depending on the class.
 
-For example, `{Biostrings}` has a generic named `reverseComplement()`. In DNA, the
+For example, `r BiocStyle::Biocpkg("Biostrings")` has a generic named `reverseComplement()`. In DNA, the
 complement of A is T, but in RNA, it is U. So we need a method for each class. First,
 let's write an internal function to reverse sequences, since both methods
 need it:

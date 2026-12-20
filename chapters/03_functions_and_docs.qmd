@@ -652,7 +652,7 @@ problems on the day you want to submit your package, so do it often.
 
 A package that passes `R CMD check` works, but it does not necessarily follow
 Bioconductor's guidelines. For that, there is a second tool, from the package
-`{BiocCheck}`:
+`r BiocStyle::Biocpkg("BiocCheck")`:
 
 ```{r}
 #| eval: false

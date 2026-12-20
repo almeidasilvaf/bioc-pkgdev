@@ -41,7 +41,7 @@ real data. Data in a package involve three folders:
 
 Data in a package should be **small**. The package cannot be larger than 10 MB, and
 no file can be larger than 5 MB. For larger data sets, see
-[ExperimentHub](https://bioconductor.org/packages/ExperimentHub). Before adding new
+`r BiocStyle::Biocpkg("ExperimentHub")`. Before adding new
 data, check if there is something you can use in existing Bioconductor packages.
 
 ### Our example data
@@ -141,7 +141,7 @@ Before you run it, create the folders where the files will be saved:
 
 ### Why can we use `{Biostrings}` and `{here}` here?
 
-The script uses functions from `{Biostrings}` and `{here}`, but we don't need to
+The script uses functions from `r BiocStyle::Biocpkg("Biostrings")` and `{here}`, but we don't need to
 add them to the `DESCRIPTION` file. Code in `inst/scripts/` is not executed when
 the package is built, checked, or installed. It is there only for documentation.
 

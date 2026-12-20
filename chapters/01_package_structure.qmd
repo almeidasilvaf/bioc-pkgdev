@@ -59,7 +59,7 @@ Step by step, we will add to this package:
 ### This package already exists (and it is better than ours)
 
 If you work with sequences in R, you should use the
-[Biostrings](https://bioconductor.org/packages/Biostrings) package. One of the
+`r BiocStyle::Biocpkg("Biostrings")` package. One of the
 main principles of Bioconductor is **not to reinvent the wheel**, and `{sequences}`
 does reinvent it. We only do it here because sequences are simple and familiar
 (at least to people with a background in biology), so you can focus on how 
@@ -120,8 +120,8 @@ folders:
 ### Practice
 
 Go to the
-[source code of the Bioconductor package {BiocGenerics}](https://github.com/Bioconductor/BiocGenerics)
-and answer the questions below:
+[source code](https://github.com/Bioconductor/BiocGenerics) of the Bioconductor
+package `r BiocStyle::Biocpkg("BiocGenerics")` and answer the questions below:
 
 1. Which of the folders in the table above does this package have?
 2. Open the `DESCRIPTION` file. What is the version of the package, and
@@ -148,7 +148,7 @@ contains.
 ## The `DESCRIPTION` file
 
 The `DESCRIPTION` file created by `create_package()` is a generic one. The
-package `{biocthis}` has a template that is closer to what Bioconductor expects:
+package `r BiocStyle::Biocpkg("biocthis")` has a template that is closer to what Bioconductor expects:
 
 ```{r}
 use_bioc_description()
