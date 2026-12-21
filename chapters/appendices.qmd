@@ -1,0 +1,69 @@
+---
+engine: knitr
+---
+
+# Quick reference {.unnumbered}
+
+## Cheat sheet: the cycle of package development {.unnumbered}
+
+Every time you add or change a function:
+
+1. Edit a `.R` file in `R/`, including the `{roxygen2}` comments.
+2. If you used a function from another package, add `@importFrom package function`, and add the
+package to `Imports` in `DESCRIPTION`.
+3. `devtools::load_all()`, and try the function.
+4. `devtools::document()`, and take a look at `NAMESPACE` and at the help page.
+5. Add tests to `tests/testthat/`, and execute `devtools::test()`.
+6. Commit and push.
+
+From time to time, execute `devtools::check()` and `BiocCheck::BiocCheck()`.
+
+### Where does each thing go? {.unnumbered}
+
+| I want to add... | File or folder |
+|:-----------------|:---------------|
+| A function | `R/function_name.R` |
+| An S4 class | `R/AllClasses.R` |
+| An S4 generic | `R/AllGenerics.R` |
+| An S4 method | `R/class_name.R` or `R/generic_name.R` |
+| A unit test | `tests/testthat/test-file_name.R` |
+| An R object | `data/`, with documentation in `R/data.R` |
+| A raw file | `inst/extdata/` |
+| The code that created the data | `inst/scripts/` |
+| C++ or Rust code | `src/` |
+| A tutorial | `vignettes/` |
+| A list of changes | `NEWS.md` |
+| How to cite the package | `inst/CITATION` |
+
+### Common `{roxygen2}` tags {.unnumbered}
+
+| Tag | Use |
+|:----|:----|
+| `@param` | Describe an argument |
+| `@return` | Describe the output |
+| `@examples` | Show how to use a function |
+| `@export` | Make functions, generics, and methods available to users |
+| `@exportClass` | Make an S4 class available to users |
+| `@importFrom` | Import a function from another package |
+| `@importClassesFrom` | Import an S4 class from another package |
+| `@slot` | Describe a slot of an S4 class |
+| `@rdname` | Document multiple functions in the same page |
+| `@format`, `@source` | Describe a data set |
+| `@noRd` | Do not create a help page |
+
+## Helper functions used in this course {.unnumbered}
+
+These functions are only used once per package, and they create files that you should then edit.
+
+| Function | What it creates |
+|:---------|:----------------|
+| `usethis::create_package()` | Skeleton of the package |
+| `biocthis::use_bioc_description()` | Template for `DESCRIPTION` |
+| `usethis::use_testthat()` | Files needed for unit tests |
+| `usethis::use_rcpp()` | Files needed for C++ code |
+| `rextendr::use_extendr()` | Files needed for Rust code |
+| `biocthis::use_bioc_vignette()` | Template for a vignette |
+| `biocthis::use_bioc_news_md()` | Template for `NEWS.md` |
+| `biocthis::use_bioc_citation()` | Template for `inst/CITATION` |
+| `usethis::use_github_action()` | GitHub Actions workflows |
+| `usethis::use_pkgdown()` | Configuration file for a website |
