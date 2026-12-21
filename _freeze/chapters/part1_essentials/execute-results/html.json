@@ -1,9 +1,11 @@
 {
-  "hash": "b61ed04b664580f62af907e227bd8704",
+  "hash": "227d8096facae98ed70ad2e9f923db1c",
   "result": {
     "engine": "knitr",
-    "markdown": "---\nengine: knitr\n---\n\n# Essentials {.unnumbered}\n\nIn this part, you will learn what every R/Bioconductor package needs. Starting from\nan empty folder, you will create a package, track it with Git, and add functions,\ndocumentation, unit tests, data, S4 classes, and a vignette. At the end, your\npackage will pass `R CMD check` and *[BiocCheck](https://bioconductor.org/packages/3.22/BiocCheck)*, which is what Bioconductor\nrequires before you submit a package.\n\nIn 2-day workshops, this is the only part that we cover.\n",
-    "supporting": [],
+    "markdown": "---\nengine: knitr\n---\n\n# Essentials {.unnumbered}\n\nIn this part, you will learn what every R/Bioconductor package needs. Starting from\nan empty folder, you will create a package, track it with Git, and add functions,\ndocumentation, unit tests, and data, reuse/extend/create S4 classes, and write \na vignette. \nAt the end, your package will pass `R CMD check` and \n*[BiocCheck](https://bioconductor.org/packages/3.22/BiocCheck)*, which is what Bioconductor requires \nbefore you submit a package.\n\nIn 2-day workshops, this is the only part that we cover.\n",
+    "supporting": [
+      "part1_essentials_files"
+    ],
     "filters": [
       "rmarkdown/pagebreak.lua"
     ],
