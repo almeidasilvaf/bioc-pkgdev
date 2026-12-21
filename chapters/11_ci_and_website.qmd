@@ -1,0 +1,238 @@
+---
+execute: 
+  echo: true
+  eval: false
+  warning: false
+---
+
+# Continuous integration and website {#sec-ci}
+
+In this lesson, you will learn how to check your package automatically, and create a website
+for it. Nothing here is required by Bioconductor, but it makes your life (and the life
+of your users) easier. At the end of this lesson, you will be able to:
+
+- check your package automatically with GitHub Actions;
+- follow the test coverage of your package with Codecov;
+- create a website with `{pkgdown}`;
+- use automatic checks without wasting resources.
+
+## Continuous integration
+
+**Continuous integration (CI)** means that your package is checked automatically, usually
+every time you push your code to GitHub. The advantage is that the check is done in a clean
+computer, so it finds problems that you can't see in yours. A classic example is a
+package that you installed long ago, but forgot to add to `DESCRIPTION`.
+
+**GitHub Actions** is the CI service from GitHub, and it is free for public repositories. The
+instructions are in YAML files named **workflows**, which are in the folder
+`.github/workflows/`. Let's create a workflow that executes `R CMD check`:
+
+```{r}
+usethis::use_github_action("check-release")
+```
+
+This creates the file `.github/workflows/R-CMD-check.yaml`:
+
+```{.yaml filename=".github/workflows/R-CMD-check.yaml"}
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+name: R-CMD-check.yaml
+
+permissions: read-all
+
+jobs:
+  R-CMD-check:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      R_KEEP_PKG_SOURCE: yes
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: r-lib/actions/setup-r@v2
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::rcmdcheck
+          needs: check
+
+      - uses: r-lib/actions/check-r-package@v2
+        with:
+          upload-snapshots: true
+          build_args: 'c("--no-manual","--compact-vignettes=gs+qpdf")'
+```
+
+You don't need to understand all details, but it is good to know the main parts:
+
+- `on`: **when** to execute the workflow. Here, it is when you push to the main branch.
+- `runs-on`: **where** to execute it. Here, it is a computer with Ubuntu Linux.
+- `steps`: **what** to do. Here, it downloads your code, installs R and the dependencies, and
+checks the package.
+
+Commit this file and push it to GitHub. Then, go to the tab **Actions** of your
+repository to see the progress. If something fails, you will receive an email.
+
+### Less is more
+
+Each time a workflow is executed, a computer somewhere is turned on, installs dozens of
+packages, and consumes energy. This happens for each push, even if you only fixed a
+typo in the `README` file. It is one of the reasons why we use a workflow that checks the
+package in a single OS here.
+
+Some simple habits can make a big difference:
+
+- Check your package in your own computer first, and push when it works.
+- Test in more than one OS only if you need to, such as when you have compiled code.
+Bioconductor already checks all of its packages regularly in Linux, macOS, and Windows.
+- Skip the workflow when the changes do not affect the package. You can do that by adding
+`[skip ci]` to your commit message, or by ignoring some files:
+
+```{.yaml filename=".github/workflows/R-CMD-check.yaml"}
+on:
+  push:
+    branches: [main, master]
+    paths-ignore: ["README.md", "NEWS.md"]
+```
+
+If you want to know more about the environmental impact of computational research, and how
+to reduce it, see the [Green Algorithms project](https://www.green-algorithms.org/)
+[@lannelongue2021green].
+
+::: {.callout-note}
+
+### A more complete workflow
+
+`r BiocStyle::Biocpkg("biocthis")` has a workflow made for Bioconductor packages, which you can create with
+`use_bioc_github_action()`. It checks the package in multiple OS, executes `r BiocStyle::Biocpkg("BiocCheck")`, and can
+calculate the test coverage and create a website. It is very useful for packages that
+are being prepared for submission, but it also takes much longer.
+
+An alternative is the `{rworkflows}` package, which creates a workflow with
+`rworkflows::use_workflow()`. It does the same tasks (including
+`r BiocStyle::Biocpkg("BiocCheck")`), but the workflow file is much shorter and
+easier to read, because most of the steps are maintained centrally by the developers of
+`{rworkflows}`. When something changes in GitHub Actions, they fix it for everyone, so your
+workflow breaks less often.
+
+:::
+
+## Test coverage with Codecov
+
+In @sec-tests, you calculated the test coverage of your package. The website
+[Codecov](https://about.codecov.io/) stores this information, so that you can see how it
+changes over time. To set it up:
+
+1. Go to the Codecov website, sign in with your GitHub account, and select your repository.
+2. Codecov will give you a **token**, which is like a password. On GitHub, go to
+*Settings* > *Secrets and variables* > *Actions*, and create a secret named
+`CODECOV_TOKEN` with it. Never write the token in your code.
+3. Create a workflow that calculates the coverage:
+
+```{r}
+usethis::use_github_action("test-coverage")
+```
+
+After you push this file, the coverage will be updated automatically. Again, ask yourself if you
+need it. For small packages, executing `covr::package_coverage()` from time to time
+is enough.
+
+## A website with `{pkgdown}`
+
+The package `{pkgdown}` transforms the documentation you have already written into a website. The
+`README.md` file becomes the home page, and there are pages for each function, for vignettes, and
+for the changelog. To set it up, execute this code **once**:
+
+```{r}
+usethis::use_pkgdown()
+```
+
+This creates a configuration file named `_pkgdown.yml`, and adds the files of the website to
+`.gitignore` and `.Rbuildignore`. Then, create the website with:
+
+```{r}
+pkgdown::build_site()
+```
+
+It will open in your browser. At this point, the website only exists in your
+computer. You can publish it for free with GitHub Pages:
+
+1. Create a workflow that builds the website with
+`usethis::use_github_action("pkgdown")`.
+2. Commit, push, and wait until the workflow finishes. It saves the website in a branch named
+`gh-pages`.
+3. On GitHub, go to *Settings* > *Pages*, and select this branch as the source.
+
+### Organizing the list of functions
+
+By default, functions are in alphabetical order. With many functions, it is
+better to group them by topic. You can do that in `_pkgdown.yml`:
+
+```{.yaml filename="_pkgdown.yml"}
+url: https://your_username.github.io/sequences
+template:
+  bootstrap: 5
+
+reference:
+- title: Classes
+  contents:
+  - GenericSeq-class
+  - TaxDNAStringSet-class
+- title: Functions
+  contents:
+  - readFasta
+  - gcContent
+  - sequence-methods
+  - TaxDNAStringSet
+- title: Data
+  contents:
+  - plant_taxonomy
+```
+
+::: {.callout-tip}
+
+### Practice
+
+1. Create the website of your package with `build_site()`, and explore it. Where does the content of
+each page come from?
+
+2. Add the `reference` section above to `_pkgdown.yml`, and create the website again. What happens if
+you forget to include a function in the list?
+
+3. (Optional) Add the workflow with `R CMD check` to your package, and 
+push it to GitHub. While it is running, look at each step in the tab *Actions*.
+
+::: {.callout appearance="minimal" collapse="true"}
+
+### Show me the solutions
+
+1. The home page comes from `README.md` and `DESCRIPTION`, *Reference* comes from
+the help pages in `man/`, the vignette comes from `vignettes/`, and *Changelog* comes from
+`NEWS.md`.
+
+2. `{pkgdown}` throws an error, and tells you which topics are missing.
+
+:::
+:::
+
+## Key points {.unnumbered}
+
+- CI checks your package in a clean computer whenever you push your code.
+- Keep workflows minimal: check your package locally first, and avoid unnecessary
+runs.
+- Codecov shows how the coverage of your tests changes over time.
+- `{pkgdown}` creates a website from the documentation you already have.
+
+## Session info {.unnumbered}
+
+This document was created under the following conditions:
+
+```{r sessioninfo}
+#| eval: true
+#| echo: false
+sessioninfo::session_info()
+```
+
+## References {.unnumbered}
