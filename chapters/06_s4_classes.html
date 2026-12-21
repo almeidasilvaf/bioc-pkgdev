@@ -1,0 +1,2207 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.8.25">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>6&nbsp; S4 classes – Development of R/Bioconductor Packages</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../chapters/07_extending_classes.html" rel="next">
+<link href="../chapters/05_data.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7b89279ff1a6dce999919e0e67d4d9ec.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-eed58d07fcb345cabe4b3c55f5b85003.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/part1_essentials.html">Essentials</a></li><li class="breadcrumb-item"><a href="../chapters/06_s4_classes.html"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">S4 classes</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header sidebar-header-stacked">
+      <a href="../index.html" class="sidebar-logo-link">
+      </a>
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">Development of R/Bioconductor Packages</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Overview</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/00_setup.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Setup</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../chapters/part1_essentials.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Essentials</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/01_package_structure.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Structure of an R/Bioconductor package</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/02_git_github.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Version control with Git and GitHub</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03_functions_and_docs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Writing and documenting functions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04_unit_tests.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Unit tests</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/05_data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Adding data to a package</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06_s4_classes.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">S4 classes</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07_extending_classes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Extending Bioconductor classes</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/08_vignettes_news_citation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Vignettes, NEWS, and citation</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../chapters/part2_going_further.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Going further</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/09_benchmarking.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Finding and fixing slow code</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/10_compiled_code.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Adding compiled code: C++ or Rust</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/11_ci_and_website.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Continuous integration and website</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/appendices.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Quick reference</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#why-do-we-need-classes" id="toc-why-do-we-need-classes" class="nav-link active" data-scroll-target="#why-do-we-need-classes"><span class="header-section-number">6.1</span> Why do we need classes?</a>
+  <ul class="collapse">
+  <li><a href="#some-vocabulary" id="toc-some-vocabulary" class="nav-link" data-scroll-target="#some-vocabulary"><span class="header-section-number">6.1.1</span> Some vocabulary</a></li>
+  </ul></li>
+  <li><a href="#creating-a-class" id="toc-creating-a-class" class="nav-link" data-scroll-target="#creating-a-class"><span class="header-section-number">6.2</span> Creating a class</a>
+  <ul class="collapse">
+  <li><a href="#a-first-attempt" id="toc-a-first-attempt" class="nav-link" data-scroll-target="#a-first-attempt"><span class="header-section-number">6.2.1</span> A first attempt</a></li>
+  <li><a href="#validity" id="toc-validity" class="nav-link" data-scroll-target="#validity"><span class="header-section-number">6.2.2</span> Validity</a></li>
+  <li><a href="#inheritance" id="toc-inheritance" class="nav-link" data-scroll-target="#inheritance"><span class="header-section-number">6.2.3</span> Inheritance</a></li>
+  </ul></li>
+  <li><a href="#constructors" id="toc-constructors" class="nav-link" data-scroll-target="#constructors"><span class="header-section-number">6.3</span> Constructors</a></li>
+  <li><a href="#generics-and-methods" id="toc-generics-and-methods" class="nav-link" data-scroll-target="#generics-and-methods"><span class="header-section-number">6.4</span> Generics and methods</a>
+  <ul class="collapse">
+  <li><a href="#accessors" id="toc-accessors" class="nav-link" data-scroll-target="#accessors"><span class="header-section-number">6.4.1</span> Accessors</a></li>
+  <li><a href="#replacement-methods" id="toc-replacement-methods" class="nav-link" data-scroll-target="#replacement-methods"><span class="header-section-number">6.4.2</span> Replacement methods</a></li>
+  <li><a href="#reusing-generics" id="toc-reusing-generics" class="nav-link" data-scroll-target="#reusing-generics"><span class="header-section-number">6.4.3</span> Reusing generics</a></li>
+  <li><a href="#coercion-methods" id="toc-coercion-methods" class="nav-link" data-scroll-target="#coercion-methods"><span class="header-section-number">6.4.4</span> Coercion methods</a></li>
+  <li><a href="#the-show-method" id="toc-the-show-method" class="nav-link" data-scroll-target="#the-show-method"><span class="header-section-number">6.4.5</span> The <code>show()</code> method</a></li>
+  <li><a href="#subsetting" id="toc-subsetting" class="nav-link" data-scroll-target="#subsetting"><span class="header-section-number">6.4.6</span> Subsetting</a></li>
+  </ul></li>
+  <li><a href="#methods-that-differ-between-classes" id="toc-methods-that-differ-between-classes" class="nav-link" data-scroll-target="#methods-that-differ-between-classes"><span class="header-section-number">6.5</span> Methods that differ between classes</a></li>
+  <li><a href="#updating-our-functions" id="toc-updating-our-functions" class="nav-link" data-scroll-target="#updating-our-functions"><span class="header-section-number">6.6</span> Updating our functions</a>
+  <ul class="collapse">
+  <li><a href="#gccontent" id="toc-gccontent" class="nav-link" data-scroll-target="#gccontent"><span class="header-section-number">6.6.1</span> <code>gcContent()</code></a></li>
+  <li><a href="#readfasta" id="toc-readfasta" class="nav-link" data-scroll-target="#readfasta"><span class="header-section-number">6.6.2</span> <code>readFasta()</code></a></li>
+  </ul></li>
+  <li><a href="#sec-documenting-s4" id="toc-sec-documenting-s4" class="nav-link" data-scroll-target="#sec-documenting-s4"><span class="header-section-number">6.7</span> Documenting classes and methods</a></li>
+  <li><a href="#key-points" id="toc-key-points" class="nav-link" data-scroll-target="#key-points">Key points</a></li>
+  <li><a href="#session-info" id="toc-session-info" class="nav-link" data-scroll-target="#session-info">Session info</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/part1_essentials.html">Essentials</a></li><li class="breadcrumb-item"><a href="../chapters/06_s4_classes.html"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">S4 classes</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-s4" class="quarto-section-identifier"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">S4 classes</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>In this lesson, you will learn object-oriented programming with the S4 class system, which is used by many Bioconductor packages. At the end of this lesson, you will be able to:</p>
+<ul>
+<li>explain what classes, objects, generics, and methods are;</li>
+<li>create S4 classes that check if the data are valid;</li>
+<li>write constructors, accessors, and other methods;</li>
+<li>use inheritance to avoid repeating code;</li>
+<li>document S4 classes and methods.</li>
+</ul>
+<div class="callout callout-style-default callout-important callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Before you create a new class, stop and think
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>In this lesson, we will create classes from scratch, because this is the best way to understand how they work. <strong>This is not what you should do first in a real package.</strong> Bioconductor’s principle is to reuse what already exists, so when you need a class, follow this order:</p>
+<ol type="1">
+<li><strong>Reuse</strong> an existing class. Is there a class for your type of data? Use it.</li>
+<li><strong>Extend</strong> an existing class. Is there a class that does <em>almost</em> everything you need? Create a class that inherits from it, and add only what is missing.</li>
+<li><strong>Create</strong> a new class from scratch, but only if you can’t do 1 or 2.</li>
+</ol>
+<p>For DNA and RNA sequences, the correct answer is number 1: the package <em><a href="https://bioconductor.org/packages/3.22/Biostrings">Biostrings</a></em> already has the classes <code>DNAStringSet</code> and <code>RNAStringSet</code>. What we do here is for learning purposes only. In <a href="07_extending_classes.html" class="quarto-xref"><span>Chapter 7</span></a>, we will do things the right way, and extend one of these classes.</p>
+<p>You can find a list of common classes <a href="https://contributions.bioconductor.org/reusebioc.html">here</a>.</p>
+</div>
+</div>
+<p>Let’s start by loading the packages we will use.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(devtools)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(here)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(Biostrings)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(BiocBaseUtils)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="why-do-we-need-classes" class="level2" data-number="6.1">
+<h2 data-number="6.1" class="anchored" data-anchor-id="why-do-we-need-classes"><span class="header-section-number">6.1</span> Why do we need classes?</h2>
+<p>So far, we have stored sequences in character vectors. This is simple, but a character vector can contain anything:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">gcContent</span>(<span class="st">"Hello, I am not a sequence!"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.03703704</code></pre>
+</div>
+</div>
+<p>Our function does not complain, because it only checks if the input is a character vector. We also don’t know if a vector contains DNA or RNA. If we wrote a function to transcribe DNA, nothing would prevent users from using it with a sequence that is already RNA.</p>
+<p>We could add more checks to each function, but we would have to repeat them everywhere. A better solution is to create a <strong>class</strong>, which defines what a set of sequences is, and checks if it is valid <strong>once</strong>, when it is created. Then, functions can trust their input.</p>
+<section id="some-vocabulary" class="level3" data-number="6.1.1">
+<h3 data-number="6.1.1" class="anchored" data-anchor-id="some-vocabulary"><span class="header-section-number">6.1.1</span> Some vocabulary</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 37%">
+<col style="width: 37%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Term</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Example</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Class</td>
+<td style="text-align: left;">The description of a type of data</td>
+<td style="text-align: left;"><code>DNAStringSet</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Object</td>
+<td style="text-align: left;">One particular instance of a class</td>
+<td style="text-align: left;">The object returned by <code>readDNAStringSet()</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Slot</td>
+<td style="text-align: left;">A component of an object</td>
+<td style="text-align: left;">The sequences, their names</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Generic</td>
+<td style="text-align: left;">A function whose behavior depends on the class of its input</td>
+<td style="text-align: left;"><code>show()</code>, <code>length()</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Method</td>
+<td style="text-align: left;">The implementation of a generic for a particular class</td>
+<td style="text-align: left;"><code>length()</code> for <code>DNAStringSet</code> objects</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Inheritance</td>
+<td style="text-align: left;">A class that has everything another class has, and more</td>
+<td style="text-align: left;"><code>DNAStringSet</code> inherits from <code>XStringSet</code></td>
+</tr>
+</tbody>
+</table>
+<p>You have used generics before, maybe without knowing. For example, <code>length()</code> returns the number of elements of a vector, but if used on a <code>DNAStringSet</code> object, it returns the number of sequences. By using the same generic function (with specific methods for each class), you don’t need to remember a different function for each class.</p>
+</section>
+</section>
+<section id="creating-a-class" class="level2" data-number="6.2">
+<h2 data-number="6.2" class="anchored" data-anchor-id="creating-a-class"><span class="header-section-number">6.2</span> Creating a class</h2>
+<section id="a-first-attempt" class="level3" data-number="6.2.1">
+<h3 data-number="6.2.1" class="anchored" data-anchor-id="a-first-attempt"><span class="header-section-number">6.2.1</span> A first attempt</h3>
+<p>We create classes with <code>setClass()</code>. We need to give it a name and a list of slots, with the type of data that each slot contains. What does a set of DNA sequences need? Let’s say identifiers and the sequences themselves:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setClass</span>(<span class="st">"ToySeq"</span>, <span class="at">slots =</span> <span class="fu">c</span>(<span class="at">id =</span> <span class="st">"character"</span>, <span class="at">sequence =</span> <span class="st">"character"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Then, we can create an object with <code>new()</code>:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>toy <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"ToySeq"</span>, <span class="at">id =</span> <span class="st">"gene1"</span>, <span class="at">sequence =</span> <span class="st">"ATGG"</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>toy</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>An object of class "ToySeq"
+Slot "id":
+[1] "gene1"
+
+Slot "sequence":
+[1] "ATGG"</code></pre>
+</div>
+</div>
+<p>To access slots, we can use <code>@</code>:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>toy<span class="sc">@</span>sequence</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "ATGG"</code></pre>
+</div>
+</div>
+<p>S4 already checks if the <strong>type</strong> of each slot is correct:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">new</span>(<span class="st">"ToySeq"</span>, <span class="at">id =</span> <span class="st">"gene1"</span>, <span class="at">sequence =</span> <span class="dv">123</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-error">
+<pre><code>Error in `validObject()`:
+! invalid class "ToySeq" object: invalid object for slot "sequence" in class "ToySeq": got class "numeric", should be or extend class "character"</code></pre>
+</div>
+</div>
+<p>However, it does not know anything about the <strong>content</strong> of the slots:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">new</span>(<span class="st">"ToySeq"</span>, <span class="at">id =</span> <span class="fu">c</span>(<span class="st">"gene1"</span>, <span class="st">"gene2"</span>), <span class="at">sequence =</span> <span class="st">"Hello!"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>An object of class "ToySeq"
+Slot "id":
+[1] "gene1" "gene2"
+
+Slot "sequence":
+[1] "Hello!"</code></pre>
+</div>
+</div>
+<p>This object has two identifiers, but only one sequence, which is not really a sequence. To prevent that, we need a validity function.</p>
+</section>
+<section id="validity" class="level3" data-number="6.2.2">
+<h3 data-number="6.2.2" class="anchored" data-anchor-id="validity"><span class="header-section-number">6.2.2</span> Validity</h3>
+<p>A <strong>validity function</strong> takes an object and returns <code>TRUE</code> if the object is valid. If it is not, it returns a character vector that describes the problems. In our case, an object is valid if:</p>
+<ol type="1">
+<li>there is one identifier for each sequence;</li>
+<li>there are no missing values;</li>
+<li>sequences only contain letters from a given alphabet.</li>
+</ol>
+<p>The alphabet is different for DNA (A, C, G, T) and RNA (A, C, G, U). Should we write two classes with almost the same code? This is where inheritance comes in handy.</p>
+</section>
+<section id="inheritance" class="level3" data-number="6.2.3">
+<h3 data-number="6.2.3" class="anchored" data-anchor-id="inheritance"><span class="header-section-number">6.2.3</span> Inheritance</h3>
+<p>DNA and RNA have a lot in common. Thus, we will create a class named <code>GenericSeq</code> with everything they share, and two classes that <strong>inherit</strong> from it:</p>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">classDiagram
+    GenericSeq &lt;|-- DnaSeq
+    GenericSeq &lt;|-- RnaSeq
+    class GenericSeq {
+        &lt;&lt;virtual&gt;&gt;
+        id
+        sequence
+        alphabet
+    }
+    class DnaSeq {
+        alphabet = A, C, G, T
+    }
+    class RnaSeq {
+        alphabet = A, C, G, U
+    }
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>In our package, a sequence is always DNA or RNA, and never just “generic”. So we will make <code>GenericSeq</code> a <strong>virtual class</strong>, which means that we can’t create objects from it. It only exists so that other classes can inherit from it.</p>
+<p>By convention, all classes go in a single file named <code>R/AllClasses.R</code>. Let’s create it:</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/AllClasses.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setClass</span>(</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">"GenericSeq"</span>,</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">contains =</span> <span class="st">"VIRTUAL"</span>,</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">slots =</span> <span class="fu">c</span>(</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>        <span class="at">id =</span> <span class="st">"character"</span>,</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>        <span class="at">sequence =</span> <span class="st">"character"</span>,</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>        <span class="at">alphabet =</span> <span class="st">"character"</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">validity =</span> <span class="cf">function</span>(object) {</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>        msg <span class="ot">&lt;-</span> <span class="fu">character</span>()</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span>(<span class="fu">length</span>(object<span class="sc">@</span>id) <span class="sc">!=</span> <span class="fu">length</span>(object<span class="sc">@</span>sequence)) {</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>            msg <span class="ot">&lt;-</span> <span class="fu">c</span>(msg, <span class="st">"'id' and 'sequence' must have the same length."</span>)</span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span>(<span class="fu">anyNA</span>(object<span class="sc">@</span>id) <span class="sc">||</span> <span class="fu">anyNA</span>(object<span class="sc">@</span>sequence)) {</span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>            msg <span class="ot">&lt;-</span> <span class="fu">c</span>(msg, <span class="st">"'id' and 'sequence' cannot contain missing values."</span>)</span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>        used <span class="ot">&lt;-</span> <span class="fu">unique</span>(<span class="fu">unlist</span>(<span class="fu">strsplit</span>(object<span class="sc">@</span>sequence, <span class="st">""</span>)))</span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a>        wrong <span class="ot">&lt;-</span> <span class="fu">setdiff</span>(used, <span class="fu">c</span>(object<span class="sc">@</span>alphabet, <span class="cn">NA</span>))</span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span>(<span class="fu">length</span>(wrong) <span class="sc">&gt;</span> <span class="dv">0</span>) {</span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a>            msg <span class="ot">&lt;-</span> <span class="fu">c</span>(msg, <span class="fu">paste</span>(</span>
+<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a>                <span class="st">"Letters not in the alphabet:"</span>, <span class="fu">paste</span>(wrong, <span class="at">collapse =</span> <span class="st">", "</span>)</span>
+<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a>            ))</span>
+<span id="cb13-23"><a href="#cb13-23" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb13-24"><a href="#cb13-24" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span>(<span class="fu">length</span>(msg) <span class="sc">==</span> <span class="dv">0</span>) msg <span class="ot">&lt;-</span> <span class="cn">TRUE</span></span>
+<span id="cb13-25"><a href="#cb13-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-26"><a href="#cb13-26" aria-hidden="true" tabindex="-1"></a>        msg</span>
+<span id="cb13-27"><a href="#cb13-27" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb13-28"><a href="#cb13-28" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<p>Note how the validity function collects all problems in the vector <code>msg</code>. If there are multiple problems, users will see all of them at once.</p>
+<p>Now, we can create a class for DNA sequences. With <code>contains</code>, we say that it inherits from <code>GenericSeq</code>, so it has the same slots and the same validity function. The only thing we need to add is the alphabet. The <code>prototype</code> argument defines default values for slots:</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/AllClasses.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setClass</span>(</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">"DnaSeq"</span>,</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">contains =</span> <span class="st">"GenericSeq"</span>,</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">prototype =</span> <span class="fu">prototype</span>(<span class="at">alphabet =</span> <span class="fu">c</span>(<span class="st">"A"</span>, <span class="st">"C"</span>, <span class="st">"G"</span>, <span class="st">"T"</span>))</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<p>Let’s see if our class can recognize objects that are not valid:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co"># This one is fine</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>dna <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"DnaSeq"</span>, <span class="at">id =</span> <span class="st">"gene1"</span>, <span class="at">sequence =</span> <span class="st">"ATGG"</span>)</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="co"># These ones are not</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="fu">new</span>(<span class="st">"DnaSeq"</span>, <span class="at">id =</span> <span class="fu">c</span>(<span class="st">"gene1"</span>, <span class="st">"gene2"</span>), <span class="at">sequence =</span> <span class="st">"Hello!"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-error">
+<pre><code>Error in `validObject()`:
+! invalid class "DnaSeq" object: 1: 'id' and 'sequence' must have the same length.
+invalid class "DnaSeq" object: 2: Letters not in the alphabet: H, e, l, o, !</code></pre>
+</div>
+</div>
+<p>Let’s also verify that we can’t instantiate an object from a virtual class.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">new</span>(<span class="st">"GenericSeq"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-error">
+<pre><code>Error in `new()`:
+! trying to generate an object from a virtual class ("GenericSeq")</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Practice
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li><p>Create the class <code>RnaSeq</code>, and add it to <code>R/AllClasses.R</code>.</p></li>
+<li><p>Create an <code>RnaSeq</code> object with the sequence <code>AUGG</code>. Then, try to create one with the sequence <code>ATGG</code>. What happens?</p></li>
+<li><p>Use the function <code>is()</code> to check if your object is an <code>RnaSeq</code>, a <code>GenericSeq</code>, and a <code>DnaSeq</code>.</p></li>
+<li><p>Execute the code below. Is the object valid after the change? Use <code>validObject(dna)</code> to find out.</p></li>
+</ol>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>dna <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"DnaSeq"</span>, <span class="at">id =</span> <span class="st">"gene1"</span>, <span class="at">sequence =</span> <span class="st">"ATGG"</span>)</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>dna<span class="sc">@</span>sequence <span class="ot">&lt;-</span> <span class="st">"XXXX"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-simple callout-none no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">None</span>Show me the solutions
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/AllClasses.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Q1</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="fu">setClass</span>(</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"RnaSeq"</span>,</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">contains =</span> <span class="st">"GenericSeq"</span>,</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">prototype =</span> <span class="fu">prototype</span>(<span class="at">alphabet =</span> <span class="fu">c</span>(<span class="st">"A"</span>, <span class="st">"C"</span>, <span class="st">"G"</span>, <span class="st">"U"</span>))</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Q2</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>rna <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"RnaSeq"</span>, <span class="at">id =</span> <span class="st">"rna1"</span>, <span class="at">sequence =</span> <span class="st">"AUGG"</span>)</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="fu">new</span>(<span class="st">"RnaSeq"</span>, <span class="at">id =</span> <span class="st">"rna1"</span>, <span class="at">sequence =</span> <span class="st">"ATGG"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-error">
+<pre><code>Error in `validObject()`:
+! invalid class "RnaSeq" object: Letters not in the alphabet: T</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Q3</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="fu">is</span>(rna, <span class="st">"RnaSeq"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu">is</span>(rna, <span class="st">"GenericSeq"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="fu">is</span>(rna, <span class="st">"DnaSeq"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] FALSE</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Q4</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>dna <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"DnaSeq"</span>, <span class="at">id =</span> <span class="st">"gene1"</span>, <span class="at">sequence =</span> <span class="st">"ATGG"</span>)</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>dna<span class="sc">@</span>sequence <span class="ot">&lt;-</span> <span class="st">"XXXX"</span></span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a><span class="fu">validObject</span>(dna)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-error">
+<pre><code>Error in `validObject()`:
+! invalid class "DnaSeq" object: Letters not in the alphabet: X</code></pre>
+</div>
+</div>
+<p>The object is not valid, but R only complained when we asked it to check. Validity is checked when an object is <strong>created</strong>, and not when we change a slot with <code>@</code>. That is one of the reasons why users should never have to use <code>@</code>.</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="constructors" class="level2" data-number="6.3">
+<h2 data-number="6.3" class="anchored" data-anchor-id="constructors"><span class="header-section-number">6.3</span> Constructors</h2>
+<p>Nobody wants to create objects with <code>new()</code>. It requires users to know which slots exist, and it has no help page that explains them. Because of that, we should always write a <strong>constructor</strong>, which is a normal function with the same name as the class.</p>
+<p>Constructors are also a good place to make things easier for users. Here, ours will convert sequences to upper case, use the names of the vector as identifiers, and create identifiers if there are none. Add them to a new file named <code>R/GenericSeq.R</code>:</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/GenericSeq.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>DnaSeq <span class="ot">&lt;-</span> <span class="cf">function</span>(<span class="at">sequence =</span> <span class="fu">character</span>(), <span class="at">id =</span> <span class="fu">names</span>(sequence)) {</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span>(<span class="fu">is.null</span>(id)) id <span class="ot">&lt;-</span> <span class="fu">sprintf</span>(<span class="st">"seq%d"</span>, <span class="fu">seq_along</span>(sequence))</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>    seqs <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"DnaSeq"</span>, <span class="at">id =</span> id, <span class="at">sequence =</span> <span class="fu">toupper</span>(<span class="fu">unname</span>(sequence)))</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>    seqs</span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb31-7"><a href="#cb31-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-8"><a href="#cb31-8" aria-hidden="true" tabindex="-1"></a>RnaSeq <span class="ot">&lt;-</span> <span class="cf">function</span>(<span class="at">sequence =</span> <span class="fu">character</span>(), <span class="at">id =</span> <span class="fu">names</span>(sequence)) {</span>
+<span id="cb31-9"><a href="#cb31-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span>(<span class="fu">is.null</span>(id)) id <span class="ot">&lt;-</span> <span class="fu">sprintf</span>(<span class="st">"seq%d"</span>, <span class="fu">seq_along</span>(sequence))</span>
+<span id="cb31-10"><a href="#cb31-10" aria-hidden="true" tabindex="-1"></a>    seqs <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"RnaSeq"</span>, <span class="at">id =</span> id, <span class="at">sequence =</span> <span class="fu">toupper</span>(<span class="fu">unname</span>(sequence)))</span>
+<span id="cb31-11"><a href="#cb31-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-12"><a href="#cb31-12" aria-hidden="true" tabindex="-1"></a>    seqs</span>
+<span id="cb31-13"><a href="#cb31-13" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<p>Creating objects is much simpler now:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>dna <span class="ot">&lt;-</span> <span class="fu">DnaSeq</span>(<span class="fu">c</span>(<span class="at">gene1 =</span> <span class="st">"ATGGCC"</span>, <span class="at">gene2 =</span> <span class="st">"atat"</span>))</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>dna</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>An object of class "DnaSeq"
+Slot "id":
+[1] "gene1" "gene2"
+
+Slot "sequence":
+[1] "ATGGCC" "ATAT"  
+
+Slot "alphabet":
+[1] "A" "C" "G" "T"</code></pre>
+</div>
+</div>
+</section>
+<section id="generics-and-methods" class="level2" data-number="6.4">
+<h2 data-number="6.4" class="anchored" data-anchor-id="generics-and-methods"><span class="header-section-number">6.4</span> Generics and methods</h2>
+<section id="accessors" class="level3" data-number="6.4.1">
+<h3 data-number="6.4.1" class="anchored" data-anchor-id="accessors"><span class="header-section-number">6.4.1</span> Accessors</h3>
+<p>We said that users should not use <code>@</code>. How can they get the data, then? With <strong>accessors</strong>, which are functions that return the content of slots. If you ever decide to change the slots of your class, you only need to update the accessors, and the code of your users (and your own methods) will still work.</p>
+<p>Let’s write an accessor named <code>id()</code> to access sequence identifiers from our objects. We need two things:</p>
+<ol type="1">
+<li>A <strong>generic</strong>, created with <code>setGeneric()</code>. It only says that there is a function named <code>id()</code>, and that what it does depends on the class of <code>x</code>.</li>
+<li>A <strong>method</strong>, created with <code>setMethod()</code>, which says what <code>id()</code> does when <code>x</code> is a <code>GenericSeq</code>.</li>
+</ol>
+<p>By convention, all generics go in a file named <code>R/AllGenerics.R</code>:</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/AllGenerics.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setGeneric</span>(<span class="st">"id"</span>, <span class="cf">function</span>(x, ...) <span class="fu">standardGeneric</span>(<span class="st">"id"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "id"</code></pre>
+</div>
+</div>
+<p>And we will add methods to <code>R/GenericSeq.R</code>:</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/GenericSeq.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setMethod</span>(<span class="st">"id"</span>, <span class="st">"GenericSeq"</span>, <span class="cf">function</span>(x, ...) x<span class="sc">@</span>id)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<p>Let’s try it:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="fu">id</span>(dna)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "gene1" "gene2"</code></pre>
+</div>
+</div>
+<p>We wrote a method for <code>GenericSeq</code>, but <code>dna</code> is a <code>DnaSeq</code>. When R doesn’t find a method for a class, it looks for a method for the classes it inherits from. Therefore, <code>id()</code> works for both DNA and RNA, and we only had to write it once.</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Practice
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li>Following the example of <code>id()</code>, create a generic named <code>seqs()</code> and a method for <code>GenericSeq</code> objects that returns the content of the slot <code>sequence</code>. Then, load your package and try it on <code>dna</code>.</li>
+</ol>
+<div class="callout callout-style-simple callout-none no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">None</span>Show me the solutions
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-4" class="callout-4-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/AllGenerics.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Q1</span></span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a><span class="fu">setGeneric</span>(<span class="st">"seqs"</span>, <span class="cf">function</span>(x, ...) <span class="fu">standardGeneric</span>(<span class="st">"seqs"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "seqs"</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/GenericSeq.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setMethod</span>(<span class="st">"seqs"</span>, <span class="st">"GenericSeq"</span>, <span class="cf">function</span>(x, ...) x<span class="sc">@</span>sequence)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="fu">seqs</span>(dna)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "ATGGCC" "ATAT"  </code></pre>
+</div>
+</div>
+<p>Why not <code>seq()</code>? Because base R already has a function with this name, used to create sequences of numbers. A new generic named <code>seq()</code> would hide it, and <code>seq(1, 10)</code> would stop working for users who load our package.</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="replacement-methods" class="level3" data-number="6.4.2">
+<h3 data-number="6.4.2" class="anchored" data-anchor-id="replacement-methods"><span class="header-section-number">6.4.2</span> Replacement methods</h3>
+<p>What if users want to change the identifiers? In R, you can do things like <code>names(x) &lt;- c("a", "b")</code>, which replaces the content of <code>names(x)</code> by calling a function named <code>`names&lt;-`</code>. We can create functions like that too:</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/AllGenerics.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setGeneric</span>(<span class="st">"id&lt;-"</span>, <span class="cf">function</span>(x, value) <span class="fu">standardGeneric</span>(<span class="st">"id&lt;-"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "id&lt;-"</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/GenericSeq.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setReplaceMethod</span>(<span class="st">"id"</span>, <span class="st">"GenericSeq"</span>, <span class="cf">function</span>(x, value) {</span>
+<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a>    x<span class="sc">@</span>id <span class="ot">&lt;-</span> value</span>
+<span id="cb46-3"><a href="#cb46-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">validObject</span>(x)</span>
+<span id="cb46-4"><a href="#cb46-4" aria-hidden="true" tabindex="-1"></a>    x</span>
+<span id="cb46-5"><a href="#cb46-5" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<p>There are two important details here. First, we call <code>validObject()</code>, because we have just seen that R does not do it when we change a slot. Second, the method must return the whole object, and not only the new value.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="fu">id</span>(dna) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"a"</span>, <span class="st">"b"</span>)</span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a><span class="fu">id</span>(dna)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "a" "b"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="fu">id</span>(dna) <span class="ot">&lt;-</span> <span class="st">"only_one"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-error">
+<pre><code>Error in `validObject()`:
+! invalid class "DnaSeq" object: 'id' and 'sequence' must have the same length.</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Practice
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li><p>Following the example of <code>id&lt;-</code>, create a generic named <code>seqs&lt;-</code> and a replacement method for <code>GenericSeq</code> objects that replaces the content of the slot <code>sequence</code>. Then, load your package and try it on a copy of <code>dna</code>.</p></li>
+<li><p>What happens if you replace the sequences of a <code>DnaSeq</code> object with <code>c("ATGG", "AUGG")</code>? Why?</p></li>
+</ol>
+<div class="callout callout-style-simple callout-none no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">None</span>Show me the solutions
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-6" class="callout-6-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/AllGenerics.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Q1</span></span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a><span class="fu">setGeneric</span>(<span class="st">"seqs&lt;-"</span>, <span class="cf">function</span>(x, value) <span class="fu">standardGeneric</span>(<span class="st">"seqs&lt;-"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "seqs&lt;-"</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/GenericSeq.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb53"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setReplaceMethod</span>(<span class="st">"seqs"</span>, <span class="st">"GenericSeq"</span>, <span class="cf">function</span>(x, value) {</span>
+<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a>    x<span class="sc">@</span>sequence <span class="ot">&lt;-</span> value</span>
+<span id="cb53-3"><a href="#cb53-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">validObject</span>(x)</span>
+<span id="cb53-4"><a href="#cb53-4" aria-hidden="true" tabindex="-1"></a>    x</span>
+<span id="cb53-5"><a href="#cb53-5" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb54"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a>dna_copy <span class="ot">&lt;-</span> dna</span>
+<span id="cb54-2"><a href="#cb54-2" aria-hidden="true" tabindex="-1"></a><span class="fu">seqs</span>(dna_copy) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"ATGG"</span>, <span class="st">"CCCC"</span>)</span>
+<span id="cb54-3"><a href="#cb54-3" aria-hidden="true" tabindex="-1"></a><span class="fu">seqs</span>(dna_copy)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "ATGG" "CCCC"</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb56"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Q2</span></span>
+<span id="cb56-2"><a href="#cb56-2" aria-hidden="true" tabindex="-1"></a><span class="fu">seqs</span>(dna_copy) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"ATGG"</span>, <span class="st">"AUGG"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-error">
+<pre><code>Error in `validObject()`:
+! invalid class "DnaSeq" object: Letters not in the alphabet: U</code></pre>
+</div>
+</div>
+<p>There is an error, because <code>U</code> is not in the alphabet of DNA sequences. Since our method calls <code>validObject()</code>, the validity function of the class checks the new sequences, and invalid objects are never created.</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="reusing-generics" class="level3" data-number="6.4.3">
+<h3 data-number="6.4.3" class="anchored" data-anchor-id="reusing-generics"><span class="header-section-number">6.4.3</span> Reusing generics</h3>
+<p>Before creating a generic, check if there is already one that does the same thing. For instance, let’s write an accessor for the alphabet. <em><a href="https://bioconductor.org/packages/3.22/Biostrings">Biostrings</a></em> already has a generic for that:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb58"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a><span class="fu">isGeneric</span>(<span class="st">"alphabet"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb60"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a><span class="fu">alphabet</span>(<span class="fu">DNAStringSet</span>(<span class="st">"ATGG"</span>))[<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "A" "C" "G" "T"</code></pre>
+</div>
+</div>
+<p>So we just need to write a method for our class:</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/GenericSeq.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setMethod</span>(<span class="st">"alphabet"</span>, <span class="st">"GenericSeq"</span>, <span class="cf">function</span>(x, ...) x<span class="sc">@</span>alphabet)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<p>If we created our own generic <code>alphabet()</code>, users who load both packages would have two functions with the same name, and one of them would hide the other. Also, people who know <em><a href="https://bioconductor.org/packages/3.22/Biostrings">Biostrings</a></em> already know what <code>alphabet()</code> does.</p>
+<p>To use a generic from another package in <em>your</em> package, import it like any other function: <code>@importFrom Biostrings alphabet</code>.</p>
+<p>Similarly, we can write methods for functions that exist in base R, such as <code>length()</code> and <code>as.character()</code>:</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/GenericSeq.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb63"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setMethod</span>(<span class="st">"length"</span>, <span class="st">"GenericSeq"</span>, <span class="cf">function</span>(x) {</span>
+<span id="cb63-2"><a href="#cb63-2" aria-hidden="true" tabindex="-1"></a>    n <span class="ot">&lt;-</span> <span class="fu">length</span>(<span class="fu">seqs</span>(x))</span>
+<span id="cb63-3"><a href="#cb63-3" aria-hidden="true" tabindex="-1"></a>    n</span>
+<span id="cb63-4"><a href="#cb63-4" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb63-5"><a href="#cb63-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb63-6"><a href="#cb63-6" aria-hidden="true" tabindex="-1"></a><span class="fu">setMethod</span>(<span class="st">"as.character"</span>, <span class="st">"GenericSeq"</span>, <span class="cf">function</span>(x, ...) {</span>
+<span id="cb63-7"><a href="#cb63-7" aria-hidden="true" tabindex="-1"></a>    seqs <span class="ot">&lt;-</span> <span class="fu">setNames</span>(<span class="fu">seqs</span>(x), <span class="fu">id</span>(x))</span>
+<span id="cb63-8"><a href="#cb63-8" aria-hidden="true" tabindex="-1"></a>    seqs</span>
+<span id="cb63-9"><a href="#cb63-9" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb64"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a><span class="fu">length</span>(dna)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 2</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb66"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb66-1"><a href="#cb66-1" aria-hidden="true" tabindex="-1"></a><span class="fu">as.character</span>(dna)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>       a        b 
+"ATGGCC"   "ATAT" </code></pre>
+</div>
+</div>
+<p>Note that, inside these methods, we use the accessors <code>seqs()</code> and <code>id()</code> instead of <code>@</code>. The advice of not using <code>@</code> applies to our own code too: only accessors, replacement methods, and the validity function (which is part of the class definition) should access slots directly. If we rename a slot one day, we will only need to update them, and all other methods will keep working.</p>
+</section>
+<section id="coercion-methods" class="level3" data-number="6.4.4">
+<h3 data-number="6.4.4" class="anchored" data-anchor-id="coercion-methods"><span class="header-section-number">6.4.4</span> Coercion methods</h3>
+<p>The function <code>as.character()</code> converts objects to a character vector. But what if we want to convert our objects to other classes? In S4, conversions from one class to another are called <strong>coercions</strong>, and they are done with the function <code>as()</code>:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb68"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb68-1"><a href="#cb68-1" aria-hidden="true" tabindex="-1"></a><span class="fu">as</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>), <span class="st">"character"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "1" "2" "3"</code></pre>
+</div>
+</div>
+<p>To tell <code>as()</code> how to convert our objects, we write a coercion method with <code>setAs()</code>. It needs the class of the input, the class of the output, and a function whose only argument is named <code>from</code>. Since we already have an <code>as.character()</code> method, our coercion to <code>character</code> can simply use it:</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/GenericSeq.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb70"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb70-1"><a href="#cb70-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setAs</span>(<span class="st">"GenericSeq"</span>, <span class="st">"character"</span>, <span class="cf">function</span>(from) <span class="fu">as.character</span>(from))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb71"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb71-1"><a href="#cb71-1" aria-hidden="true" tabindex="-1"></a><span class="fu">as</span>(dna, <span class="st">"character"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>       a        b 
+"ATGGCC"   "ATAT" </code></pre>
+</div>
+</div>
+<p>Coercion methods are especially useful to convert objects between classes from different packages. For instance, users of our package might want to use the many functions that <em><a href="https://bioconductor.org/packages/3.22/Biostrings">Biostrings</a></em> has for <code>DNAStringSet</code> objects. Let’s make it easy for them:</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/GenericSeq.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb73"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb73-1"><a href="#cb73-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setAs</span>(<span class="st">"DnaSeq"</span>, <span class="st">"DNAStringSet"</span>, <span class="cf">function</span>(from) {</span>
+<span id="cb73-2"><a href="#cb73-2" aria-hidden="true" tabindex="-1"></a>    dna_set <span class="ot">&lt;-</span> <span class="fu">DNAStringSet</span>(<span class="fu">as.character</span>(from))</span>
+<span id="cb73-3"><a href="#cb73-3" aria-hidden="true" tabindex="-1"></a>    dna_set</span>
+<span id="cb73-4"><a href="#cb73-4" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb74"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb74-1"><a href="#cb74-1" aria-hidden="true" tabindex="-1"></a>dna_set <span class="ot">&lt;-</span> <span class="fu">as</span>(dna, <span class="st">"DNAStringSet"</span>)</span>
+<span id="cb74-2"><a href="#cb74-2" aria-hidden="true" tabindex="-1"></a>dna_set</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>DNAStringSet object of length 2:
+    width seq                                               names               
+[1]     6 ATGGCC                                            a
+[2]     4 ATAT                                              b</code></pre>
+</div>
+</div>
+<p>Now, <code>dna_set</code> is a <code>DNAStringSet</code> object, so users can use any function from <em><a href="https://bioconductor.org/packages/3.22/Biostrings">Biostrings</a></em> on it.</p>
+<p>Documenting coercion methods is a bit different from other methods. We will see how in <a href="#sec-documenting-s4" class="quarto-xref"><span>Section 6.7</span></a>.</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Practice
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li><p>The package <em><a href="https://bioconductor.org/packages/3.22/BiocGenerics">BiocGenerics</a></em> has a generic named <code>width()</code>, which returns the length of each sequence in a <code>DNAStringSet</code> object. Write a method for <code>GenericSeq</code> objects.</p></li>
+<li><p>The functions below do the same thing. Which one is better, and why?</p></li>
+</ol>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb76"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb76-1"><a href="#cb76-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Version 1</span></span>
+<span id="cb76-2"><a href="#cb76-2" aria-hidden="true" tabindex="-1"></a>isEmpty1 <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb76-3"><a href="#cb76-3" aria-hidden="true" tabindex="-1"></a>    is_empty <span class="ot">&lt;-</span> <span class="fu">nchar</span>(x<span class="sc">@</span>sequence) <span class="sc">==</span> <span class="dv">0</span></span>
+<span id="cb76-4"><a href="#cb76-4" aria-hidden="true" tabindex="-1"></a>    is_empty</span>
+<span id="cb76-5"><a href="#cb76-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb76-6"><a href="#cb76-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb76-7"><a href="#cb76-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Version 2</span></span>
+<span id="cb76-8"><a href="#cb76-8" aria-hidden="true" tabindex="-1"></a>isEmpty2 <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb76-9"><a href="#cb76-9" aria-hidden="true" tabindex="-1"></a>    is_empty <span class="ot">&lt;-</span> <span class="fu">width</span>(x) <span class="sc">==</span> <span class="dv">0</span></span>
+<span id="cb76-10"><a href="#cb76-10" aria-hidden="true" tabindex="-1"></a>    is_empty</span>
+<span id="cb76-11"><a href="#cb76-11" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<ol start="3" type="1">
+<li>Write a coercion method to convert <code>RnaSeq</code> objects to <code>RNAStringSet</code> objects. Test it with an <code>RnaSeq</code> object.</li>
+</ol>
+<div class="callout callout-style-simple callout-none no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-8-contents" aria-controls="callout-8" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">None</span>Show me the solutions
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-8" class="callout-8-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/GenericSeq.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb77"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb77-1"><a href="#cb77-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Q1</span></span>
+<span id="cb77-2"><a href="#cb77-2" aria-hidden="true" tabindex="-1"></a><span class="fu">setMethod</span>(<span class="st">"width"</span>, <span class="st">"GenericSeq"</span>, <span class="cf">function</span>(x) {</span>
+<span id="cb77-3"><a href="#cb77-3" aria-hidden="true" tabindex="-1"></a>    seq_width <span class="ot">&lt;-</span> <span class="fu">nchar</span>(<span class="fu">seqs</span>(x))</span>
+<span id="cb77-4"><a href="#cb77-4" aria-hidden="true" tabindex="-1"></a>    seq_width</span>
+<span id="cb77-5"><a href="#cb77-5" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb78"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb78-1"><a href="#cb78-1" aria-hidden="true" tabindex="-1"></a><span class="fu">width</span>(dna)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 6 4</code></pre>
+</div>
+</div>
+<p>For question 2, the second version uses an accessor, so it does not need to know how the class stores sequences. If we change the class, we won’t have to change this function. It also works for any other object that has a <code>width()</code> method, such as <code>DNAStringSet</code> objects.</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/GenericSeq.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb80"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb80-1"><a href="#cb80-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Q3</span></span>
+<span id="cb80-2"><a href="#cb80-2" aria-hidden="true" tabindex="-1"></a><span class="fu">setAs</span>(<span class="st">"RnaSeq"</span>, <span class="st">"RNAStringSet"</span>, <span class="cf">function</span>(from) {</span>
+<span id="cb80-3"><a href="#cb80-3" aria-hidden="true" tabindex="-1"></a>    rna_set <span class="ot">&lt;-</span> <span class="fu">RNAStringSet</span>(<span class="fu">as.character</span>(from))</span>
+<span id="cb80-4"><a href="#cb80-4" aria-hidden="true" tabindex="-1"></a>    rna_set</span>
+<span id="cb80-5"><a href="#cb80-5" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb81"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb81-1"><a href="#cb81-1" aria-hidden="true" tabindex="-1"></a><span class="fu">as</span>(<span class="fu">RnaSeq</span>(<span class="fu">c</span>(<span class="at">tx1 =</span> <span class="st">"AUGGCC"</span>, <span class="at">tx2 =</span> <span class="st">"AUAU"</span>)), <span class="st">"RNAStringSet"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>RNAStringSet object of length 2:
+    width seq                                               names               
+[1]     6 AUGGCC                                            tx1
+[2]     4 AUAU                                              tx2</code></pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="the-show-method" class="level3" data-number="6.4.5">
+<h3 data-number="6.4.5" class="anchored" data-anchor-id="the-show-method"><span class="header-section-number">6.4.5</span> The <code>show()</code> method</h3>
+<p>When you execute the name of an object, R calls the generic <code>show()</code>. The default method displays all slots:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb83"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb83-1"><a href="#cb83-1" aria-hidden="true" tabindex="-1"></a>dna</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>An object of class "DnaSeq"
+Slot "id":
+[1] "a" "b"
+
+Slot "sequence":
+[1] "ATGGCC" "ATAT"  
+
+Slot "alphabet":
+[1] "A" "C" "G" "T"</code></pre>
+</div>
+</div>
+<p>This is fine for two tiny sequences, but think of what would happen with a whole genome. A good <code>show()</code> method gives an overview of the object, and never prints everything. This is the only place where using <code>cat()</code> is recommended:</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/GenericSeq.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb85"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb85-1"><a href="#cb85-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setMethod</span>(<span class="st">"show"</span>, <span class="st">"GenericSeq"</span>, <span class="cf">function</span>(object) {</span>
+<span id="cb85-2"><a href="#cb85-2" aria-hidden="true" tabindex="-1"></a>    n <span class="ot">&lt;-</span> <span class="fu">length</span>(object)</span>
+<span id="cb85-3"><a href="#cb85-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cat</span>(<span class="fu">class</span>(object), <span class="st">"object with"</span>, n, <span class="st">"sequence(s)</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb85-4"><a href="#cb85-4" aria-hidden="true" tabindex="-1"></a>    first <span class="ot">&lt;-</span> <span class="fu">head</span>(<span class="fu">seq_len</span>(n), <span class="dv">5</span>)</span>
+<span id="cb85-5"><a href="#cb85-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cat</span>(<span class="fu">sprintf</span>(</span>
+<span id="cb85-6"><a href="#cb85-6" aria-hidden="true" tabindex="-1"></a>        <span class="st">"  %s: %s (%d nt)</span><span class="sc">\n</span><span class="st">"</span>, <span class="fu">id</span>(object)[first],</span>
+<span id="cb85-7"><a href="#cb85-7" aria-hidden="true" tabindex="-1"></a>        <span class="fu">strtrim</span>(<span class="fu">as.character</span>(object)[first], <span class="dv">30</span>), <span class="fu">width</span>(object)[first]</span>
+<span id="cb85-8"><a href="#cb85-8" aria-hidden="true" tabindex="-1"></a>    ), <span class="at">sep =</span> <span class="st">""</span>)</span>
+<span id="cb85-9"><a href="#cb85-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span>(n <span class="sc">&gt;</span> <span class="dv">5</span>) <span class="fu">cat</span>(<span class="st">"  ... and"</span>, n <span class="sc">-</span> <span class="dv">5</span>, <span class="st">"more</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb85-10"><a href="#cb85-10" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb86"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb86-1"><a href="#cb86-1" aria-hidden="true" tabindex="-1"></a>dna</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>DnaSeq object with 2 sequence(s)
+  a: ATGGCC (6 nt)
+  b: ATAT (4 nt)</code></pre>
+</div>
+</div>
+<p>It shows the class, the number of sequences, and the beginning of the first five sequences.</p>
+</section>
+<section id="subsetting" class="level3" data-number="6.4.6">
+<h3 data-number="6.4.6" class="anchored" data-anchor-id="subsetting"><span class="header-section-number">6.4.6</span> Subsetting</h3>
+<p>Users will expect to be able to select sequences with <code>[</code>, as they do with vectors. It may look strange, but <code>[</code> is also a function, so we can write a method for it:</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/GenericSeq.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb88"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb88-1"><a href="#cb88-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setMethod</span>(<span class="st">"["</span>, <span class="st">"GenericSeq"</span>, <span class="cf">function</span>(x, i, j, ..., <span class="at">drop =</span> <span class="cn">TRUE</span>) {</span>
+<span id="cb88-2"><a href="#cb88-2" aria-hidden="true" tabindex="-1"></a>    selected <span class="ot">&lt;-</span> <span class="fu">setSlots</span>(x, <span class="at">id =</span> <span class="fu">id</span>(x)[i], <span class="at">sequence =</span> <span class="fu">seqs</span>(x)[i])</span>
+<span id="cb88-3"><a href="#cb88-3" aria-hidden="true" tabindex="-1"></a>    selected</span>
+<span id="cb88-4"><a href="#cb88-4" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<p>The arguments must be the same as in the generic, so we have to include <code>j</code> and <code>drop</code> even if we don’t use them. The function <code>setSlots()</code>, from the package <em><a href="https://bioconductor.org/packages/3.22/BiocBaseUtils">BiocBaseUtils</a></em>, creates a copy of <code>x</code> with new values for some slots, and checks if the new object is valid. The identifiers and the sequences are always subset together, so they can’t get out of sync.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb89"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb89-1"><a href="#cb89-1" aria-hidden="true" tabindex="-1"></a>dna[<span class="dv">2</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>DnaSeq object with 1 sequence(s)
+  b: ATAT (4 nt)</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb91"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb91-1"><a href="#cb91-1" aria-hidden="true" tabindex="-1"></a><span class="co"># There is no third sequence</span></span>
+<span id="cb91-2"><a href="#cb91-2" aria-hidden="true" tabindex="-1"></a>dna[<span class="dv">3</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-error">
+<pre><code>Error in `validObject()`:
+! invalid class "DnaSeq" object: 'id' and 'sequence' cannot contain missing values.</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>What about <code>initialize()</code>?
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>In older code, you will often see <code>initialize(x, ...)</code> used for the same purpose. It also works, but <code>initialize()</code> is the function that <code>new()</code> uses to create objects. If someone extends your class and writes their own <code>initialize()</code> method, your code would execute <em>their</em> method, which may expect completely different arguments. <code>setSlots()</code> is maintained by the Bioconductor core team, and it does only one thing: replace slots.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="methods-that-differ-between-classes" class="level2" data-number="6.5">
+<h2 data-number="6.5" class="anchored" data-anchor-id="methods-that-differ-between-classes"><span class="header-section-number">6.5</span> Methods that differ between classes</h2>
+<p>All methods so far do the same thing for DNA and RNA. But the real power of S4 is that the same function can do different things, depending on the class.</p>
+<p>For example, <em><a href="https://bioconductor.org/packages/3.22/Biostrings">Biostrings</a></em> has a generic named <code>reverseComplement()</code>. In DNA, the complement of A is T, but in RNA, it is U. So we need a method for each class. First, let’s write an internal function to reverse sequences, since both methods need it:</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/GenericSeq.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb93"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb93-1"><a href="#cb93-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Reverse each string in a character vector</span></span>
+<span id="cb93-2"><a href="#cb93-2" aria-hidden="true" tabindex="-1"></a>.reverseStrings <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb93-3"><a href="#cb93-3" aria-hidden="true" tabindex="-1"></a>    reversed <span class="ot">&lt;-</span> <span class="fu">vapply</span>(</span>
+<span id="cb93-4"><a href="#cb93-4" aria-hidden="true" tabindex="-1"></a>        <span class="fu">strsplit</span>(x, <span class="st">""</span>), <span class="cf">function</span>(s) <span class="fu">paste</span>(<span class="fu">rev</span>(s), <span class="at">collapse =</span> <span class="st">""</span>), <span class="fu">character</span>(<span class="dv">1</span>)</span>
+<span id="cb93-5"><a href="#cb93-5" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb93-6"><a href="#cb93-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb93-7"><a href="#cb93-7" aria-hidden="true" tabindex="-1"></a>    reversed</span>
+<span id="cb93-8"><a href="#cb93-8" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<p>Then, we can write the method for DNA:</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/GenericSeq.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb94"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb94-1"><a href="#cb94-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setMethod</span>(<span class="st">"reverseComplement"</span>, <span class="st">"DnaSeq"</span>, <span class="cf">function</span>(x, ...) {</span>
+<span id="cb94-2"><a href="#cb94-2" aria-hidden="true" tabindex="-1"></a>    complement <span class="ot">&lt;-</span> <span class="fu">chartr</span>(<span class="st">"ACGT"</span>, <span class="st">"TGCA"</span>, <span class="fu">seqs</span>(x))</span>
+<span id="cb94-3"><a href="#cb94-3" aria-hidden="true" tabindex="-1"></a>    revcomp <span class="ot">&lt;-</span> <span class="fu">setSlots</span>(x, <span class="at">sequence =</span> <span class="fu">.reverseStrings</span>(complement))</span>
+<span id="cb94-4"><a href="#cb94-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb94-5"><a href="#cb94-5" aria-hidden="true" tabindex="-1"></a>    revcomp</span>
+<span id="cb94-6"><a href="#cb94-6" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb95"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb95-1"><a href="#cb95-1" aria-hidden="true" tabindex="-1"></a><span class="fu">reverseComplement</span>(dna)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>DnaSeq object with 2 sequence(s)
+  a: GGCCAT (6 nt)
+  b: ATAT (4 nt)</code></pre>
+</div>
+</div>
+<p>Other functions only make sense for one of the classes. DNA can be transcribed to RNA, but RNA can’t. There is no generic for that, so we will create one:</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/AllGenerics.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb97"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb97-1"><a href="#cb97-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setGeneric</span>(<span class="st">"transcribe"</span>, <span class="cf">function</span>(x, ...) <span class="fu">standardGeneric</span>(<span class="st">"transcribe"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "transcribe"</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/GenericSeq.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb99"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb99-1"><a href="#cb99-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setMethod</span>(<span class="st">"transcribe"</span>, <span class="st">"DnaSeq"</span>, <span class="cf">function</span>(x, ...) {</span>
+<span id="cb99-2"><a href="#cb99-2" aria-hidden="true" tabindex="-1"></a>    rna <span class="ot">&lt;-</span> <span class="fu">RnaSeq</span>(<span class="fu">chartr</span>(<span class="st">"T"</span>, <span class="st">"U"</span>, <span class="fu">seqs</span>(x)), <span class="at">id =</span> <span class="fu">id</span>(x))</span>
+<span id="cb99-3"><a href="#cb99-3" aria-hidden="true" tabindex="-1"></a>    rna</span>
+<span id="cb99-4"><a href="#cb99-4" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb100"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb100-1"><a href="#cb100-1" aria-hidden="true" tabindex="-1"></a>rna <span class="ot">&lt;-</span> <span class="fu">transcribe</span>(dna)</span>
+<span id="cb100-2"><a href="#cb100-2" aria-hidden="true" tabindex="-1"></a>rna</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>RnaSeq object with 2 sequence(s)
+  a: AUGGCC (6 nt)
+  b: AUAU (4 nt)</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb102"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb102-1"><a href="#cb102-1" aria-hidden="true" tabindex="-1"></a><span class="co"># What if we try to transcribe RNA?</span></span>
+<span id="cb102-2"><a href="#cb102-2" aria-hidden="true" tabindex="-1"></a><span class="fu">transcribe</span>(rna)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-error">
+<pre><code>Error:
+! unable to find an inherited method for function 'transcribe' for signature 'x = "RnaSeq"'</code></pre>
+</div>
+</div>
+<p>We did not have to write any code to check if the input is DNA. Since there is no method for <code>RnaSeq</code> objects, R throws an error.</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Practice
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li><p>Write a <code>reverseComplement()</code> method for <code>RnaSeq</code> objects, and test it with the object <code>rna</code>.</p></li>
+<li><p>If you reverse complement a sequence twice, you should get the original sequence. Write a unit test for that.</p></li>
+</ol>
+<div class="callout callout-style-simple callout-none no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-11-contents" aria-controls="callout-11" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">None</span>Show me the solutions
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-11" class="callout-11-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/GenericSeq.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb104"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb104-1"><a href="#cb104-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Q1</span></span>
+<span id="cb104-2"><a href="#cb104-2" aria-hidden="true" tabindex="-1"></a><span class="fu">setMethod</span>(<span class="st">"reverseComplement"</span>, <span class="st">"RnaSeq"</span>, <span class="cf">function</span>(x, ...) {</span>
+<span id="cb104-3"><a href="#cb104-3" aria-hidden="true" tabindex="-1"></a>    complement <span class="ot">&lt;-</span> <span class="fu">chartr</span>(<span class="st">"ACGU"</span>, <span class="st">"UGCA"</span>, <span class="fu">seqs</span>(x))</span>
+<span id="cb104-4"><a href="#cb104-4" aria-hidden="true" tabindex="-1"></a>    revcomp <span class="ot">&lt;-</span> <span class="fu">setSlots</span>(x, <span class="at">sequence =</span> <span class="fu">.reverseStrings</span>(complement))</span>
+<span id="cb104-5"><a href="#cb104-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb104-6"><a href="#cb104-6" aria-hidden="true" tabindex="-1"></a>    revcomp</span>
+<span id="cb104-7"><a href="#cb104-7" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb105"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb105-1"><a href="#cb105-1" aria-hidden="true" tabindex="-1"></a><span class="fu">reverseComplement</span>(rna)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>RnaSeq object with 2 sequence(s)
+  a: GGCCAU (6 nt)
+  b: AUAU (4 nt)</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb107"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb107-1"><a href="#cb107-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Q2</span></span>
+<span id="cb107-2"><a href="#cb107-2" aria-hidden="true" tabindex="-1"></a>testthat<span class="sc">::</span><span class="fu">test_that</span>(<span class="st">"reverseComplement() is its own inverse"</span>, {</span>
+<span id="cb107-3"><a href="#cb107-3" aria-hidden="true" tabindex="-1"></a>    testthat<span class="sc">::</span><span class="fu">expect_equal</span>(<span class="fu">reverseComplement</span>(<span class="fu">reverseComplement</span>(dna)), dna)</span>
+<span id="cb107-4"><a href="#cb107-4" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Test passed with 1 success 🌈.</code></pre>
+</div>
+</div>
+<p>In your package, you don’t need to write <code>testthat::</code>.</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="updating-our-functions" class="level2" data-number="6.6">
+<h2 data-number="6.6" class="anchored" data-anchor-id="updating-our-functions"><span class="header-section-number">6.6</span> Updating our functions</h2>
+<p>Now that we have classes, let’s use them in the functions we wrote before.</p>
+<section id="gccontent" class="level3" data-number="6.6.1">
+<h3 data-number="6.6.1" class="anchored" data-anchor-id="gccontent"><span class="header-section-number">6.6.1</span> <code>gcContent()</code></h3>
+<p>This function currently works with character vectors. We want it to work with our classes too, so it needs to become a generic. First, delete everything in <code>R/gcContent.R</code>, because we can’t have a function and a generic with the same name. Then, create the generic:</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/AllGenerics.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb109"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb109-1"><a href="#cb109-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setGeneric</span>(<span class="st">"gcContent"</span>, <span class="cf">function</span>(x) <span class="fu">standardGeneric</span>(<span class="st">"gcContent"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "gcContent"</code></pre>
+</div>
+</div>
+<p>The code we had before becomes the method for character vectors. We can remove the first check, because this method will only be used with characters. For our classes, we convert the sequences to a character vector, and use the method we already have:</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/gcContent.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb111"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb111-1"><a href="#cb111-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setMethod</span>(<span class="st">"gcContent"</span>, <span class="st">"character"</span>, <span class="cf">function</span>(x) {</span>
+<span id="cb111-2"><a href="#cb111-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span>(<span class="fu">anyNA</span>(x)) <span class="fu">stop</span>(<span class="st">"'x' cannot contain missing values."</span>)</span>
+<span id="cb111-3"><a href="#cb111-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb111-4"><a href="#cb111-4" aria-hidden="true" tabindex="-1"></a>    gc <span class="ot">&lt;-</span> <span class="fu">nchar</span>(<span class="fu">gsub</span>(<span class="st">"[^GCgc]"</span>, <span class="st">""</span>, x))</span>
+<span id="cb111-5"><a href="#cb111-5" aria-hidden="true" tabindex="-1"></a>    cont <span class="ot">&lt;-</span> gc <span class="sc">/</span> <span class="fu">nchar</span>(x)</span>
+<span id="cb111-6"><a href="#cb111-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb111-7"><a href="#cb111-7" aria-hidden="true" tabindex="-1"></a>    cont</span>
+<span id="cb111-8"><a href="#cb111-8" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb111-9"><a href="#cb111-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb111-10"><a href="#cb111-10" aria-hidden="true" tabindex="-1"></a><span class="fu">setMethod</span>(<span class="st">"gcContent"</span>, <span class="st">"GenericSeq"</span>, <span class="cf">function</span>(x) {</span>
+<span id="cb111-11"><a href="#cb111-11" aria-hidden="true" tabindex="-1"></a>    cont <span class="ot">&lt;-</span> <span class="fu">gcContent</span>(<span class="fu">as.character</span>(x))</span>
+<span id="cb111-12"><a href="#cb111-12" aria-hidden="true" tabindex="-1"></a>    cont</span>
+<span id="cb111-13"><a href="#cb111-13" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb112"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb112-1"><a href="#cb112-1" aria-hidden="true" tabindex="-1"></a><span class="fu">gcContent</span>(dna)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>        a         b 
+0.6666667 0.0000000 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb114"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb114-1"><a href="#cb114-1" aria-hidden="true" tabindex="-1"></a><span class="fu">gcContent</span>(<span class="dv">123</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-error">
+<pre><code>Error:
+! unable to find an inherited method for function 'gcContent' for signature 'x = "numeric"'</code></pre>
+</div>
+</div>
+<p>Note that we don’t need to check if the input is a character vector anymore: if there is no method for a class, R throws an error.</p>
+</section>
+<section id="readfasta" class="level3" data-number="6.6.2">
+<h3 data-number="6.6.2" class="anchored" data-anchor-id="readfasta"><span class="header-section-number">6.6.2</span> <code>readFasta()</code></h3>
+<p>This function should now return an object of one of our classes. But which one? We could look for the letter U to guess if it is RNA, but a short RNA sequence may not have any U, and then we would return the wrong class. It is better to ask users, so we will add an argument named <code>type</code>:</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/readFasta.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb116"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb116-1"><a href="#cb116-1" aria-hidden="true" tabindex="-1"></a><span class="co">#' Read sequences from a FASTA file</span></span>
+<span id="cb116-2"><a href="#cb116-2" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb116-3"><a href="#cb116-3" aria-hidden="true" tabindex="-1"></a><span class="co">#' @param file Character of length 1 with the path to a FASTA file.</span></span>
+<span id="cb116-4"><a href="#cb116-4" aria-hidden="true" tabindex="-1"></a><span class="co">#' @param type Character indicating the type of sequences in the file.</span></span>
+<span id="cb116-5"><a href="#cb116-5" aria-hidden="true" tabindex="-1"></a><span class="co">#'     One of "DNA" or "RNA". Default: "DNA".</span></span>
+<span id="cb116-6"><a href="#cb116-6" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb116-7"><a href="#cb116-7" aria-hidden="true" tabindex="-1"></a><span class="co">#' @return A `DnaSeq` object if `type = "DNA"`, or an `RnaSeq` object if</span></span>
+<span id="cb116-8"><a href="#cb116-8" aria-hidden="true" tabindex="-1"></a><span class="co">#'     `type = "RNA"`.</span></span>
+<span id="cb116-9"><a href="#cb116-9" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb116-10"><a href="#cb116-10" aria-hidden="true" tabindex="-1"></a><span class="co">#' @export</span></span>
+<span id="cb116-11"><a href="#cb116-11" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb116-12"><a href="#cb116-12" aria-hidden="true" tabindex="-1"></a><span class="co">#' @examples</span></span>
+<span id="cb116-13"><a href="#cb116-13" aria-hidden="true" tabindex="-1"></a><span class="co">#' fasta_file &lt;- system.file(</span></span>
+<span id="cb116-14"><a href="#cb116-14" aria-hidden="true" tabindex="-1"></a><span class="co">#'     "extdata", "plant_rbcL.fasta", package = "sequences"</span></span>
+<span id="cb116-15"><a href="#cb116-15" aria-hidden="true" tabindex="-1"></a><span class="co">#' )</span></span>
+<span id="cb116-16"><a href="#cb116-16" aria-hidden="true" tabindex="-1"></a><span class="co">#' readFasta(fasta_file)</span></span>
+<span id="cb116-17"><a href="#cb116-17" aria-hidden="true" tabindex="-1"></a>readFasta <span class="ot">&lt;-</span> <span class="cf">function</span>(file, <span class="at">type =</span> <span class="fu">c</span>(<span class="st">"DNA"</span>, <span class="st">"RNA"</span>)) {</span>
+<span id="cb116-18"><a href="#cb116-18" aria-hidden="true" tabindex="-1"></a>    type <span class="ot">&lt;-</span> <span class="fu">match.arg</span>(type)</span>
+<span id="cb116-19"><a href="#cb116-19" aria-hidden="true" tabindex="-1"></a>    <span class="fu">.checkFile</span>(file)</span>
+<span id="cb116-20"><a href="#cb116-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb116-21"><a href="#cb116-21" aria-hidden="true" tabindex="-1"></a>    lines <span class="ot">&lt;-</span> <span class="fu">readLines</span>(file)</span>
+<span id="cb116-22"><a href="#cb116-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb116-23"><a href="#cb116-23" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Headers start with '&gt;', and mark the beginning of each sequence</span></span>
+<span id="cb116-24"><a href="#cb116-24" aria-hidden="true" tabindex="-1"></a>    is_header <span class="ot">&lt;-</span> <span class="fu">startsWith</span>(lines, <span class="st">"&gt;"</span>)</span>
+<span id="cb116-25"><a href="#cb116-25" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span>(<span class="fu">length</span>(lines) <span class="sc">==</span> <span class="dv">0</span> <span class="sc">||</span> <span class="sc">!</span>is_header[<span class="dv">1</span>]) {</span>
+<span id="cb116-26"><a href="#cb116-26" aria-hidden="true" tabindex="-1"></a>        <span class="fu">stop</span>(<span class="st">"'file' is not a FASTA file: the first line must start with '&gt;'."</span>)</span>
+<span id="cb116-27"><a href="#cb116-27" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb116-28"><a href="#cb116-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb116-29"><a href="#cb116-29" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Paste lines that belong to the same sequence</span></span>
+<span id="cb116-30"><a href="#cb116-30" aria-hidden="true" tabindex="-1"></a>    record <span class="ot">&lt;-</span> <span class="fu">factor</span>(<span class="fu">cumsum</span>(is_header))</span>
+<span id="cb116-31"><a href="#cb116-31" aria-hidden="true" tabindex="-1"></a>    seqs <span class="ot">&lt;-</span> <span class="fu">vapply</span>(</span>
+<span id="cb116-32"><a href="#cb116-32" aria-hidden="true" tabindex="-1"></a>        <span class="fu">split</span>(lines[<span class="sc">!</span>is_header], record[<span class="sc">!</span>is_header]),</span>
+<span id="cb116-33"><a href="#cb116-33" aria-hidden="true" tabindex="-1"></a>        paste, <span class="fu">character</span>(<span class="dv">1</span>), <span class="at">collapse =</span> <span class="st">""</span></span>
+<span id="cb116-34"><a href="#cb116-34" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb116-35"><a href="#cb116-35" aria-hidden="true" tabindex="-1"></a>    ids <span class="ot">&lt;-</span> <span class="fu">sub</span>(<span class="st">"^&gt;"</span>, <span class="st">""</span>, lines[is_header])</span>
+<span id="cb116-36"><a href="#cb116-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb116-37"><a href="#cb116-37" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Create an object of the right class</span></span>
+<span id="cb116-38"><a href="#cb116-38" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span>(type <span class="sc">==</span> <span class="st">"DNA"</span>) {</span>
+<span id="cb116-39"><a href="#cb116-39" aria-hidden="true" tabindex="-1"></a>        seqs <span class="ot">&lt;-</span> <span class="fu">DnaSeq</span>(seqs, <span class="at">id =</span> ids)</span>
+<span id="cb116-40"><a href="#cb116-40" aria-hidden="true" tabindex="-1"></a>    } <span class="cf">else</span> {</span>
+<span id="cb116-41"><a href="#cb116-41" aria-hidden="true" tabindex="-1"></a>        seqs <span class="ot">&lt;-</span> <span class="fu">RnaSeq</span>(seqs, <span class="at">id =</span> ids)</span>
+<span id="cb116-42"><a href="#cb116-42" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb116-43"><a href="#cb116-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb116-44"><a href="#cb116-44" aria-hidden="true" tabindex="-1"></a>    seqs</span>
+<span id="cb116-45"><a href="#cb116-45" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<p>The function <code>match.arg()</code> uses the first option as the default, and throws an error if users choose something that is not in the list. Then, we use it to choose the constructor at the end of the function.</p>
+<p>Let’s read our example data again:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb117"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb117-1"><a href="#cb117-1" aria-hidden="true" tabindex="-1"></a>fasta_file <span class="ot">&lt;-</span> <span class="fu">here</span>(<span class="st">"sequences"</span>, <span class="st">"inst"</span>, <span class="st">"extdata"</span>, <span class="st">"plant_rbcL.fasta"</span>)</span>
+<span id="cb117-2"><a href="#cb117-2" aria-hidden="true" tabindex="-1"></a>rbcl <span class="ot">&lt;-</span> <span class="fu">readFasta</span>(fasta_file)</span>
+<span id="cb117-3"><a href="#cb117-3" aria-hidden="true" tabindex="-1"></a>rbcl</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>DnaSeq object with 6 sequence(s)
+  NC_000932: ATGTCACCACAAACAGAGACTAAAGCAAGT (1440 nt)
+  NC_001320: ATGTCACCACAAACAGAAACTAAAGCAAGT (1434 nt)
+  NC_001666: ATGTCACCACAAACAGAAACTAAAGCAAGT (1431 nt)
+  NC_001879: ATGTCACCACAAACAGAGACTAAAGCAAGT (1434 nt)
+  NC_007942: ATGTCACCACAAACAGAGACTAAAGCAAGT (1428 nt)
+  ... and 1 more</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb119"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb119-1"><a href="#cb119-1" aria-hidden="true" tabindex="-1"></a><span class="fu">gcContent</span>(rbcl)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>NC_000932 NC_001320 NC_001666 NC_001879 NC_007942 NC_007957 
+0.4395833 0.4407252 0.4339623 0.4372385 0.4278711 0.4418768 </code></pre>
+</div>
+</div>
+</section>
+</section>
+<section id="sec-documenting-s4" class="level2" data-number="6.7">
+<h2 data-number="6.7" class="anchored" data-anchor-id="sec-documenting-s4"><span class="header-section-number">6.7</span> Documenting classes and methods</h2>
+<p>If you look at the code of this lesson, you’ll see that there are many methods. Should each of them have its own help page? Usually not. It is better to have one page for the class, and another one for the methods that work with it. We can do that with the tag <code>@rdname</code>, which adds the documentation of multiple functions to the same page.</p>
+<p>For the <strong>class</strong>, the documentation goes above <code>setClass()</code> in <code>R/AllClasses.R</code>. Use <code>@slot</code> to describe each slot, and <code>@exportClass</code> to make the class available, so that other packages can extend it:</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/AllClasses.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb121"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb121-1"><a href="#cb121-1" aria-hidden="true" tabindex="-1"></a><span class="co">#' Classes for DNA and RNA sequences</span></span>
+<span id="cb121-2"><a href="#cb121-2" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb121-3"><a href="#cb121-3" aria-hidden="true" tabindex="-1"></a><span class="co">#' `GenericSeq` is a virtual class that defines what all sequences have in</span></span>
+<span id="cb121-4"><a href="#cb121-4" aria-hidden="true" tabindex="-1"></a><span class="co">#' common. `DnaSeq` and `RnaSeq` extend it, and they only differ in the letters</span></span>
+<span id="cb121-5"><a href="#cb121-5" aria-hidden="true" tabindex="-1"></a><span class="co">#' that are allowed. Use the functions `DnaSeq()` and `RnaSeq()` to</span></span>
+<span id="cb121-6"><a href="#cb121-6" aria-hidden="true" tabindex="-1"></a><span class="co">#' create objects.</span></span>
+<span id="cb121-7"><a href="#cb121-7" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb121-8"><a href="#cb121-8" aria-hidden="true" tabindex="-1"></a><span class="co">#' @slot id Character vector with sequence identifiers.</span></span>
+<span id="cb121-9"><a href="#cb121-9" aria-hidden="true" tabindex="-1"></a><span class="co">#' @slot sequence Character vector with sequences, in uppercase. It must have</span></span>
+<span id="cb121-10"><a href="#cb121-10" aria-hidden="true" tabindex="-1"></a><span class="co">#'     the same length as `id`.</span></span>
+<span id="cb121-11"><a href="#cb121-11" aria-hidden="true" tabindex="-1"></a><span class="co">#' @slot alphabet Character vector with the letters allowed in the sequences.</span></span>
+<span id="cb121-12"><a href="#cb121-12" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb121-13"><a href="#cb121-13" aria-hidden="true" tabindex="-1"></a><span class="co">#' @param sequence A character vector of sequences. Lowercase letters are</span></span>
+<span id="cb121-14"><a href="#cb121-14" aria-hidden="true" tabindex="-1"></a><span class="co">#'     converted to uppercase.</span></span>
+<span id="cb121-15"><a href="#cb121-15" aria-hidden="true" tabindex="-1"></a><span class="co">#' @param id A character vector of sequence identifiers. Default:</span></span>
+<span id="cb121-16"><a href="#cb121-16" aria-hidden="true" tabindex="-1"></a><span class="co">#'     the names of `sequence`, or "seq1", "seq2", etc if there are no names.</span></span>
+<span id="cb121-17"><a href="#cb121-17" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb121-18"><a href="#cb121-18" aria-hidden="true" tabindex="-1"></a><span class="co">#' @return `DnaSeq()` returns a `DnaSeq` object, and `RnaSeq()` returns an</span></span>
+<span id="cb121-19"><a href="#cb121-19" aria-hidden="true" tabindex="-1"></a><span class="co">#'     `RnaSeq` object.</span></span>
+<span id="cb121-20"><a href="#cb121-20" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb121-21"><a href="#cb121-21" aria-hidden="true" tabindex="-1"></a><span class="co">#' @seealso [id()] and [transcribe()] for what you can do with these objects.</span></span>
+<span id="cb121-22"><a href="#cb121-22" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb121-23"><a href="#cb121-23" aria-hidden="true" tabindex="-1"></a><span class="co">#' @name GenericSeq-class</span></span>
+<span id="cb121-24"><a href="#cb121-24" aria-hidden="true" tabindex="-1"></a><span class="co">#' @aliases GenericSeq</span></span>
+<span id="cb121-25"><a href="#cb121-25" aria-hidden="true" tabindex="-1"></a><span class="co">#' @exportClass GenericSeq</span></span>
+<span id="cb121-26"><a href="#cb121-26" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb121-27"><a href="#cb121-27" aria-hidden="true" tabindex="-1"></a><span class="co">#' @examples</span></span>
+<span id="cb121-28"><a href="#cb121-28" aria-hidden="true" tabindex="-1"></a><span class="co">#' DnaSeq(c(gene1 = "ATGGCC", gene2 = "ATGTTTCCC"))</span></span>
+<span id="cb121-29"><a href="#cb121-29" aria-hidden="true" tabindex="-1"></a><span class="co">#' RnaSeq("AUGGCC", id = "transcript1")</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<p>Then, other classes and the constructors are added to the same page:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb122"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb122-1"><a href="#cb122-1" aria-hidden="true" tabindex="-1"></a><span class="co">#' @rdname GenericSeq-class</span></span>
+<span id="cb122-2"><a href="#cb122-2" aria-hidden="true" tabindex="-1"></a><span class="co">#' @exportClass DnaSeq</span></span>
+<span id="cb122-3"><a href="#cb122-3" aria-hidden="true" tabindex="-1"></a><span class="fu">setClass</span>(</span>
+<span id="cb122-4"><a href="#cb122-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"DnaSeq"</span>,</span>
+<span id="cb122-5"><a href="#cb122-5" aria-hidden="true" tabindex="-1"></a>    <span class="co"># ...</span></span>
+<span id="cb122-6"><a href="#cb122-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb122-7"><a href="#cb122-7" aria-hidden="true" tabindex="-1"></a><span class="co">#' @rdname GenericSeq-class</span></span>
+<span id="cb122-8"><a href="#cb122-8" aria-hidden="true" tabindex="-1"></a><span class="co">#' @export</span></span>
+<span id="cb122-9"><a href="#cb122-9" aria-hidden="true" tabindex="-1"></a><span class="co">#' @importFrom methods new</span></span>
+<span id="cb122-10"><a href="#cb122-10" aria-hidden="true" tabindex="-1"></a>DnaSeq <span class="ot">&lt;-</span> <span class="cf">function</span>(<span class="at">sequence =</span> <span class="fu">character</span>(), <span class="at">id =</span> <span class="fu">names</span>(sequence)) {</span>
+<span id="cb122-11"><a href="#cb122-11" aria-hidden="true" tabindex="-1"></a>    <span class="co"># ...</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>For <strong>generics and methods</strong>, we write a single block of documentation with all arguments and outputs, followed by <code>NULL</code>. All generics and methods use <code>@rdname</code> to point to it, and <code>@export</code> to be available to users:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb123"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb123-1"><a href="#cb123-1" aria-hidden="true" tabindex="-1"></a><span class="co">#' Methods to work with DNA and RNA sequences</span></span>
+<span id="cb123-2"><a href="#cb123-2" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb123-3"><a href="#cb123-3" aria-hidden="true" tabindex="-1"></a><span class="co">#' Functions to access and process the data stored in `DnaSeq` and</span></span>
+<span id="cb123-4"><a href="#cb123-4" aria-hidden="true" tabindex="-1"></a><span class="co">#' `RnaSeq` objects.</span></span>
+<span id="cb123-5"><a href="#cb123-5" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb123-6"><a href="#cb123-6" aria-hidden="true" tabindex="-1"></a><span class="co">#' @param x,object A `DnaSeq` or `RnaSeq` object.</span></span>
+<span id="cb123-7"><a href="#cb123-7" aria-hidden="true" tabindex="-1"></a><span class="co">#' @param value A character vector with new sequence identifiers.</span></span>
+<span id="cb123-8"><a href="#cb123-8" aria-hidden="true" tabindex="-1"></a><span class="co">#' ... (all other arguments)</span></span>
+<span id="cb123-9"><a href="#cb123-9" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb123-10"><a href="#cb123-10" aria-hidden="true" tabindex="-1"></a><span class="co">#' @return</span></span>
+<span id="cb123-11"><a href="#cb123-11" aria-hidden="true" tabindex="-1"></a><span class="co">#' * `id()`: a character vector with sequence identifiers.</span></span>
+<span id="cb123-12"><a href="#cb123-12" aria-hidden="true" tabindex="-1"></a><span class="co">#' * `id(x) &lt;- value`: the object `x` with new identifiers.</span></span>
+<span id="cb123-13"><a href="#cb123-13" aria-hidden="true" tabindex="-1"></a><span class="co">#' ... (all other functions)</span></span>
+<span id="cb123-14"><a href="#cb123-14" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb123-15"><a href="#cb123-15" aria-hidden="true" tabindex="-1"></a><span class="co">#' @name sequence-methods</span></span>
+<span id="cb123-16"><a href="#cb123-16" aria-hidden="true" tabindex="-1"></a><span class="cn">NULL</span></span>
+<span id="cb123-17"><a href="#cb123-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb123-18"><a href="#cb123-18" aria-hidden="true" tabindex="-1"></a><span class="co">#' @rdname sequence-methods</span></span>
+<span id="cb123-19"><a href="#cb123-19" aria-hidden="true" tabindex="-1"></a><span class="co">#' @export</span></span>
+<span id="cb123-20"><a href="#cb123-20" aria-hidden="true" tabindex="-1"></a><span class="fu">setGeneric</span>(<span class="st">"id"</span>, <span class="cf">function</span>(x, ...) <span class="fu">standardGeneric</span>(<span class="st">"id"</span>))</span>
+<span id="cb123-21"><a href="#cb123-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb123-22"><a href="#cb123-22" aria-hidden="true" tabindex="-1"></a><span class="co">#' @rdname sequence-methods</span></span>
+<span id="cb123-23"><a href="#cb123-23" aria-hidden="true" tabindex="-1"></a><span class="co">#' @export</span></span>
+<span id="cb123-24"><a href="#cb123-24" aria-hidden="true" tabindex="-1"></a><span class="fu">setMethod</span>(<span class="st">"id"</span>, <span class="st">"GenericSeq"</span>, <span class="cf">function</span>(x, ...) x<span class="sc">@</span>id)</span>
+<span id="cb123-25"><a href="#cb123-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb123-26"><a href="#cb123-26" aria-hidden="true" tabindex="-1"></a><span class="co">#' @rdname sequence-methods</span></span>
+<span id="cb123-27"><a href="#cb123-27" aria-hidden="true" tabindex="-1"></a><span class="co">#' @export</span></span>
+<span id="cb123-28"><a href="#cb123-28" aria-hidden="true" tabindex="-1"></a><span class="co">#' @importFrom Biostrings alphabet</span></span>
+<span id="cb123-29"><a href="#cb123-29" aria-hidden="true" tabindex="-1"></a><span class="fu">setMethod</span>(<span class="st">"alphabet"</span>, <span class="st">"GenericSeq"</span>, <span class="cf">function</span>(x, ...) x<span class="sc">@</span>alphabet)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><strong>Coercion methods</strong> are an exception, because <code>{roxygen2}</code> doesn’t recognize <code>setAs()</code>. Behind the scenes, <code>setAs()</code> creates methods for a generic named <code>coerce()</code>, so we need to give each method a name with <code>@name</code>, and export the methods of <code>coerce()</code> (only once) with <code>@exportMethod</code>:</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/GenericSeq.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb124"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb124-1"><a href="#cb124-1" aria-hidden="true" tabindex="-1"></a><span class="co">#' @rdname sequence-methods</span></span>
+<span id="cb124-2"><a href="#cb124-2" aria-hidden="true" tabindex="-1"></a><span class="co">#' @name coerce,GenericSeq,character-method</span></span>
+<span id="cb124-3"><a href="#cb124-3" aria-hidden="true" tabindex="-1"></a><span class="co">#' @exportMethod coerce</span></span>
+<span id="cb124-4"><a href="#cb124-4" aria-hidden="true" tabindex="-1"></a><span class="co">#' @importFrom methods coerce</span></span>
+<span id="cb124-5"><a href="#cb124-5" aria-hidden="true" tabindex="-1"></a><span class="fu">setAs</span>(<span class="st">"GenericSeq"</span>, <span class="st">"character"</span>, <span class="cf">function</span>(from) <span class="fu">as.character</span>(from))</span>
+<span id="cb124-6"><a href="#cb124-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb124-7"><a href="#cb124-7" aria-hidden="true" tabindex="-1"></a><span class="co">#' @rdname sequence-methods</span></span>
+<span id="cb124-8"><a href="#cb124-8" aria-hidden="true" tabindex="-1"></a><span class="co">#' @name coerce,DnaSeq,DNAStringSet-method</span></span>
+<span id="cb124-9"><a href="#cb124-9" aria-hidden="true" tabindex="-1"></a><span class="co">#' @importFrom Biostrings DNAStringSet</span></span>
+<span id="cb124-10"><a href="#cb124-10" aria-hidden="true" tabindex="-1"></a><span class="fu">setAs</span>(<span class="st">"DnaSeq"</span>, <span class="st">"DNAStringSet"</span>, <span class="cf">function</span>(from) {</span>
+<span id="cb124-11"><a href="#cb124-11" aria-hidden="true" tabindex="-1"></a>    <span class="co"># ...</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<p>You can see the complete documentation in the folder <code>sequences/R/</code> of the <a href="https://github.com/almeidasilvaf/bioc-pkgdev">GitHub repository of this course</a>.</p>
+<p>Don’t forget to add to <code>DESCRIPTION</code> all packages we are importing from now on:</p>
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>DESCRIPTION</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb125" data-filename="DESCRIPTION"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb125-1"><a href="#cb125-1" aria-hidden="true" tabindex="-1"></a>Imports: </span>
+<span id="cb125-2"><a href="#cb125-2" aria-hidden="true" tabindex="-1"></a>    BiocBaseUtils,</span>
+<span id="cb125-3"><a href="#cb125-3" aria-hidden="true" tabindex="-1"></a>    BiocGenerics,</span>
+<span id="cb125-4"><a href="#cb125-4" aria-hidden="true" tabindex="-1"></a>    Biostrings,</span>
+<span id="cb125-5"><a href="#cb125-5" aria-hidden="true" tabindex="-1"></a>    methods,</span>
+<span id="cb125-6"><a href="#cb125-6" aria-hidden="true" tabindex="-1"></a>    stats,</span>
+<span id="cb125-7"><a href="#cb125-7" aria-hidden="true" tabindex="-1"></a>    utils</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The function <code>readFasta()</code> does not use <code>setNames()</code> anymore, but our method for <code>as.character()</code> does, so <code>@importFrom stats setNames</code> goes there now. The package <code>{methods}</code> contains everything related to S4 (e.g., <code>setClass()</code>, <code>new()</code>, <code>show()</code>, etc), and <code>head()</code>, which we used in the <code>show()</code> method, is from <code>{utils}</code>. Remember to add <code>@importFrom BiocBaseUtils setSlots</code> to the documentation of the methods that use <code>setSlots()</code>.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Why do files start with “All”?
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>R loads the files in <code>R/</code> in alphabetical order. Classes must exist before we can write methods for them, and the same is true for generics. <code>AllClasses.R</code> and <code>AllGenerics.R</code> are loaded before files such as <code>GenericSeq.R</code> and <code>gcContent.R</code>, so everything works. If your files need a different order, use the tag <code>@include</code> from <code>{roxygen2}</code>, which creates a field named <code>Collate</code> in <code>DESCRIPTION</code>.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Practice
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li><p>After adding everything we created in this lesson to your package (classes, generics, and methods, along with their documentation), load and document the package. Then, look at the <code>NAMESPACE</code> file: how are classes and methods exported?</p></li>
+<li><p>Execute <code>test()</code>. Some of the tests we wrote before for <code>readFasta()</code> fail now. Why? Fix them.</p></li>
+<li><p>Create a file named <code>tests/testthat/test-GenericSeq.R</code>. Write tests to check if the constructors create valid objects, and if invalid objects lead to errors.</p></li>
+</ol>
+<div class="callout callout-style-simple callout-none no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-14-contents" aria-controls="callout-14" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">None</span>Show me the solutions
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-14" class="callout-14-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li><p>There are new lines with <code>exportClasses()</code> and <code>exportMethods()</code>.</p></li>
+<li><p><code>readFasta()</code> returns a <code>DnaSeq</code> object now, and not a character vector. We can fix it with <code>as.character()</code>, and also test if the class is correct:</p></li>
+</ol>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>tests/testthat/test-readFasta.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb126"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb126-1"><a href="#cb126-1" aria-hidden="true" tabindex="-1"></a><span class="fu">test_that</span>(<span class="st">"readFasta() reads all sequences"</span>, {</span>
+<span id="cb126-2"><a href="#cb126-2" aria-hidden="true" tabindex="-1"></a>    seqs <span class="ot">&lt;-</span> <span class="fu">readFasta</span>(fasta_file)</span>
+<span id="cb126-3"><a href="#cb126-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb126-4"><a href="#cb126-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">expect_s4_class</span>(seqs, <span class="st">"DnaSeq"</span>)</span>
+<span id="cb126-5"><a href="#cb126-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">expect_equal</span>(<span class="fu">as.character</span>(seqs), <span class="fu">c</span>(<span class="at">gene1 =</span> <span class="st">"ATGGCC"</span>, <span class="at">gene2 =</span> <span class="st">"ATAT"</span>))</span>
+<span id="cb126-6"><a href="#cb126-6" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb126-7"><a href="#cb126-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb126-8"><a href="#cb126-8" aria-hidden="true" tabindex="-1"></a><span class="fu">test_that</span>(<span class="st">"readFasta() keeps records without a sequence"</span>, {</span>
+<span id="cb126-9"><a href="#cb126-9" aria-hidden="true" tabindex="-1"></a>    empty_record <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".fasta"</span>)</span>
+<span id="cb126-10"><a href="#cb126-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">writeLines</span>(<span class="fu">c</span>(<span class="st">"&gt;gene1"</span>, <span class="st">"&gt;gene2"</span>, <span class="st">"ATAT"</span>), empty_record)</span>
+<span id="cb126-11"><a href="#cb126-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb126-12"><a href="#cb126-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">expect_equal</span>(</span>
+<span id="cb126-13"><a href="#cb126-13" aria-hidden="true" tabindex="-1"></a>        <span class="fu">as.character</span>(<span class="fu">readFasta</span>(empty_record)), <span class="fu">c</span>(<span class="at">gene1 =</span> <span class="st">""</span>, <span class="at">gene2 =</span> <span class="st">"ATAT"</span>)</span>
+<span id="cb126-14"><a href="#cb126-14" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb126-15"><a href="#cb126-15" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<p>The tests for <code>gcContent()</code> still pass, so we know that turning it into a generic did not break anything.</p>
+<ol start="3" type="1">
+<li>Here are some examples:</li>
+</ol>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>tests/testthat/test-GenericSeq.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb127"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb127-1"><a href="#cb127-1" aria-hidden="true" tabindex="-1"></a>dna <span class="ot">&lt;-</span> <span class="fu">DnaSeq</span>(<span class="fu">c</span>(<span class="at">gene1 =</span> <span class="st">"ATGGCC"</span>, <span class="at">gene2 =</span> <span class="st">"atat"</span>))</span>
+<span id="cb127-2"><a href="#cb127-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb127-3"><a href="#cb127-3" aria-hidden="true" tabindex="-1"></a><span class="fu">test_that</span>(<span class="st">"DnaSeq() and RnaSeq() create valid objects"</span>, {</span>
+<span id="cb127-4"><a href="#cb127-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">expect_s4_class</span>(dna, <span class="st">"DnaSeq"</span>)</span>
+<span id="cb127-5"><a href="#cb127-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">expect_s4_class</span>(dna, <span class="st">"GenericSeq"</span>)</span>
+<span id="cb127-6"><a href="#cb127-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">expect_s4_class</span>(<span class="fu">RnaSeq</span>(<span class="st">"AUGG"</span>), <span class="st">"RnaSeq"</span>)</span>
+<span id="cb127-7"><a href="#cb127-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">expect_equal</span>(<span class="fu">id</span>(<span class="fu">DnaSeq</span>(<span class="fu">c</span>(<span class="st">"AT"</span>, <span class="st">"GC"</span>))), <span class="fu">c</span>(<span class="st">"seq1"</span>, <span class="st">"seq2"</span>))</span>
+<span id="cb127-8"><a href="#cb127-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">expect_length</span>(<span class="fu">DnaSeq</span>(), <span class="dv">0</span>)</span>
+<span id="cb127-9"><a href="#cb127-9" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb127-10"><a href="#cb127-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb127-11"><a href="#cb127-11" aria-hidden="true" tabindex="-1"></a><span class="fu">test_that</span>(<span class="st">"invalid objects cannot be created"</span>, {</span>
+<span id="cb127-12"><a href="#cb127-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">expect_error</span>(<span class="fu">DnaSeq</span>(<span class="st">"AUGG"</span>), <span class="st">"not in the alphabet: U"</span>)</span>
+<span id="cb127-13"><a href="#cb127-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">expect_error</span>(<span class="fu">RnaSeq</span>(<span class="st">"ATGG"</span>), <span class="st">"not in the alphabet: T"</span>)</span>
+<span id="cb127-14"><a href="#cb127-14" aria-hidden="true" tabindex="-1"></a>    <span class="fu">expect_error</span>(<span class="fu">DnaSeq</span>(<span class="st">"ATGG"</span>, <span class="at">id =</span> <span class="fu">c</span>(<span class="st">"a"</span>, <span class="st">"b"</span>)), <span class="st">"same length"</span>)</span>
+<span id="cb127-15"><a href="#cb127-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">expect_error</span>(<span class="fu">DnaSeq</span>(<span class="cn">NA_character_</span>), <span class="st">"missing values"</span>)</span>
+<span id="cb127-16"><a href="#cb127-16" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<p><strong>Reminder:</strong> commit your changes and push them to GitHub.</p>
+</section>
+<section id="key-points" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="key-points">Key points</h2>
+<ul>
+<li>Reuse existing classes first if possible. If not, extend existing classes. Only create new ones if there is no other option to represent your data.</li>
+<li>Classes describe data, and validity functions guarantee that they are correct.</li>
+<li>Each class must have a constructor, so that users don’t need <code>new()</code>.</li>
+<li>Write accessors, so that users (and your own functions) don’t need to access slots directly with <code>@</code>.</li>
+<li>A generic is a function that does different computations depending on the class of its input. Methods say what these computations are.</li>
+<li>Reuse generics from other packages whenever possible.</li>
+<li>With inheritance, you write code that is shared by many classes only once.</li>
+</ul>
+</section>
+<section id="session-info" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="session-info">Session info</h2>
+<p>This document was created under the following conditions:</p>
+<div class="cell">
+<div class="cell-output cell-output-stdout">
+<pre><code>─ Session info ───────────────────────────────────────────────────────────────
+ setting  value
+ version  R version 4.5.2 (2025-10-31)
+ os       Ubuntu 22.04.5 LTS
+ system   x86_64, linux-gnu
+ ui       X11
+ language (EN)
+ collate  en_US.UTF-8
+ ctype    en_US.UTF-8
+ tz       Europe/Brussels
+ date     2026-12-19
+ pandoc   3.6.3 @ /opt/quarto/bin/tools/ (via rmarkdown)
+ quarto   1.8.25 @ /usr/local/bin/quarto
+
+─ Packages ───────────────────────────────────────────────────────────────────
+ package       * version date (UTC) lib source
+ BiocBaseUtils * 1.12.0  2025-10-29 [1] Bioconductor 3.22 (R 4.5.2)
+ BiocGenerics  * 0.56.0  2025-10-29 [1] Bioconductor 3.22 (R 4.5.2)
+ BiocManager     1.30.27 2025-11-14 [1] CRAN (R 4.5.2)
+ BiocStyle       2.38.0  2025-10-29 [1] Bioconductor 3.22 (R 4.5.2)
+ Biostrings    * 2.78.0  2025-10-29 [1] Bioconductor 3.22 (R 4.5.2)
+ brio            1.1.5   2024-04-24 [1] CRAN (R 4.5.2)
+ cachem          1.1.0   2024-05-16 [1] CRAN (R 4.5.2)
+ cli             3.6.5   2025-04-23 [1] CRAN (R 4.5.2)
+ crayon          1.5.3   2024-06-20 [1] CRAN (R 4.5.2)
+ desc            1.4.3   2023-12-10 [1] CRAN (R 4.5.2)
+ devtools      * 2.4.6   2025-10-03 [1] CRAN (R 4.5.2)
+ digest          0.6.39  2025-11-19 [1] CRAN (R 4.5.2)
+ ellipsis        0.3.2   2021-04-29 [1] CRAN (R 4.5.2)
+ evaluate        1.0.5   2025-08-27 [1] CRAN (R 4.5.2)
+ fastmap         1.2.0   2024-05-15 [1] CRAN (R 4.5.2)
+ fs              1.6.6   2025-04-12 [1] CRAN (R 4.5.2)
+ generics      * 0.1.4   2025-05-09 [1] CRAN (R 4.5.2)
+ glue            1.8.0   2024-09-30 [1] CRAN (R 4.5.2)
+ here          * 1.0.2   2025-09-15 [1] CRAN (R 4.5.2)
+ htmltools       0.5.9   2025-12-04 [1] CRAN (R 4.5.2)
+ htmlwidgets     1.6.4   2023-12-06 [1] CRAN (R 4.5.2)
+ IRanges       * 2.44.0  2025-10-29 [1] Bioconductor 3.22 (R 4.5.2)
+ jsonlite        2.0.0   2025-03-27 [1] CRAN (R 4.5.2)
+ knitr           1.51    2025-12-20 [1] CRAN (R 4.5.2)
+ lifecycle       1.0.5   2026-01-08 [1] CRAN (R 4.5.2)
+ magrittr        2.0.4   2025-09-12 [1] CRAN (R 4.5.2)
+ memoise         2.0.1   2021-11-26 [1] CRAN (R 4.5.2)
+ otel            0.2.0   2025-08-29 [1] CRAN (R 4.5.2)
+ pillar          1.11.1  2025-09-17 [1] CRAN (R 4.5.2)
+ pkgbuild        1.4.8   2025-05-26 [1] CRAN (R 4.5.2)
+ pkgload         1.4.1   2025-09-23 [1] CRAN (R 4.5.2)
+ purrr           1.2.1   2026-01-09 [1] CRAN (R 4.5.2)
+ R6              2.6.1   2025-02-15 [1] CRAN (R 4.5.2)
+ remotes         2.5.0   2024-03-17 [1] CRAN (R 4.5.2)
+ rlang           1.1.7   2026-01-09 [1] CRAN (R 4.5.2)
+ rmarkdown       2.30    2025-09-28 [1] CRAN (R 4.5.2)
+ rprojroot       2.1.1   2025-08-26 [1] CRAN (R 4.5.2)
+ S4Vectors     * 0.48.0  2025-10-29 [1] Bioconductor 3.22 (R 4.5.2)
+ Seqinfo       * 1.0.0   2025-10-29 [1] Bioconductor 3.22 (R 4.5.2)
+ sessioninfo     1.2.3   2025-02-05 [1] CRAN (R 4.5.2)
+ testthat        3.3.2   2026-01-11 [1] CRAN (R 4.5.2)
+ usethis       * 3.2.1   2025-09-06 [1] CRAN (R 4.5.2)
+ vctrs           0.7.1   2026-01-23 [1] CRAN (R 4.5.2)
+ waldo           0.6.2   2025-07-11 [1] CRAN (R 4.5.2)
+ withr           3.0.2   2024-10-28 [1] CRAN (R 4.5.2)
+ xfun            0.56    2026-01-18 [1] CRAN (R 4.5.2)
+ XVector       * 0.50.0  2025-10-29 [1] Bioconductor 3.22 (R 4.5.2)
+ yaml            2.3.12  2025-12-10 [1] CRAN (R 4.5.2)
+
+ [1] /home/faalm/R/x86_64-pc-linux-gnu-library/4.5
+ [2] /usr/local/lib/R/site-library
+ [3] /usr/lib/R/site-library
+ [4] /usr/lib/R/library
+ * ── Packages attached to the search path.
+
+──────────────────────────────────────────────────────────────────────────────</code></pre>
+</div>
+</div>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../chapters/05_data.html" class="pagination-link" aria-label="Adding data to a package">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Adding data to a package</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../chapters/07_extending_classes.html" class="pagination-link" aria-label="Extending Bioconductor classes">
+        <span class="nav-page-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Extending Bioconductor classes</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

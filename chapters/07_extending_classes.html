@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.8.25">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>7&nbsp; Extending Bioconductor classes – Development of R/Bioconductor Packages</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../chapters/08_vignettes_news_citation.html" rel="next">
+<link href="../chapters/06_s4_classes.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7b89279ff1a6dce999919e0e67d4d9ec.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-eed58d07fcb345cabe4b3c55f5b85003.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/part1_essentials.html">Essentials</a></li><li class="breadcrumb-item"><a href="../chapters/07_extending_classes.html"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Extending Bioconductor classes</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header sidebar-header-stacked">
+      <a href="../index.html" class="sidebar-logo-link">
+      </a>
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">Development of R/Bioconductor Packages</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Overview</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/00_setup.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Setup</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../chapters/part1_essentials.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Essentials</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/01_package_structure.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Structure of an R/Bioconductor package</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/02_git_github.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Version control with Git and GitHub</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03_functions_and_docs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Writing and documenting functions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04_unit_tests.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Unit tests</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/05_data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Adding data to a package</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06_s4_classes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">S4 classes</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07_extending_classes.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Extending Bioconductor classes</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/08_vignettes_news_citation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Vignettes, NEWS, and citation</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../chapters/part2_going_further.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Going further</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/09_benchmarking.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Finding and fixing slow code</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/10_compiled_code.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Adding compiled code: C++ or Rust</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/11_ci_and_website.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Continuous integration and website</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/appendices.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Quick reference</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#the-problem" id="toc-the-problem" class="nav-link active" data-scroll-target="#the-problem"><span class="header-section-number">7.1</span> The problem</a></li>
+  <li><a href="#option-1-reuse-an-existing-class" id="toc-option-1-reuse-an-existing-class" class="nav-link" data-scroll-target="#option-1-reuse-an-existing-class"><span class="header-section-number">7.2</span> Option 1: reuse an existing class</a></li>
+  <li><a href="#option-2-extend-an-existing-class" id="toc-option-2-extend-an-existing-class" class="nav-link" data-scroll-target="#option-2-extend-an-existing-class"><span class="header-section-number">7.3</span> Option 2: extend an existing class</a>
+  <ul class="collapse">
+  <li><a href="#getting-to-know-the-parent-class" id="toc-getting-to-know-the-parent-class" class="nav-link" data-scroll-target="#getting-to-know-the-parent-class"><span class="header-section-number">7.3.1</span> Getting to know the parent class</a></li>
+  <li><a href="#creating-the-class" id="toc-creating-the-class" class="nav-link" data-scroll-target="#creating-the-class"><span class="header-section-number">7.3.2</span> Creating the class</a></li>
+  <li><a href="#writing-the-constructor" id="toc-writing-the-constructor" class="nav-link" data-scroll-target="#writing-the-constructor"><span class="header-section-number">7.3.3</span> Writing the constructor</a></li>
+  <li><a href="#inheritance-and-its-advantages" id="toc-inheritance-and-its-advantages" class="nav-link" data-scroll-target="#inheritance-and-its-advantages"><span class="header-section-number">7.3.4</span> Inheritance and its advantages</a></li>
+  </ul></li>
+  <li><a href="#keeping-slots-in-sync" id="toc-keeping-slots-in-sync" class="nav-link" data-scroll-target="#keeping-slots-in-sync"><span class="header-section-number">7.4</span> Keeping slots in sync</a>
+  <ul class="collapse">
+  <li><a href="#renaming-sequences" id="toc-renaming-sequences" class="nav-link" data-scroll-target="#renaming-sequences"><span class="header-section-number">7.4.1</span> Renaming sequences</a></li>
+  </ul></li>
+  <li><a href="#adding-the-class-to-the-package" id="toc-adding-the-class-to-the-package" class="nav-link" data-scroll-target="#adding-the-class-to-the-package"><span class="header-section-number">7.5</span> Adding the class to the package</a></li>
+  <li><a href="#which-option-should-you-choose" id="toc-which-option-should-you-choose" class="nav-link" data-scroll-target="#which-option-should-you-choose"><span class="header-section-number">7.6</span> Which option should you choose?</a></li>
+  <li><a href="#key-points" id="toc-key-points" class="nav-link" data-scroll-target="#key-points">Key points</a></li>
+  <li><a href="#session-info" id="toc-session-info" class="nav-link" data-scroll-target="#session-info">Session info</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/part1_essentials.html">Essentials</a></li><li class="breadcrumb-item"><a href="../chapters/07_extending_classes.html"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Extending Bioconductor classes</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-extending" class="quarto-section-identifier"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Extending Bioconductor classes</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>In the previous lesson, we created classes from scratch to learn how S4 works. In this lesson, you will learn what you should do (if possible) in a real package: build on classes that already exist. At the end of this lesson, you will be able to:</p>
+<ul>
+<li>decide between reusing, extending, and creating a class;</li>
+<li>extend a Bioconductor class with a new slot;</li>
+<li>check that the data in the new slot follow some rules;</li>
+<li>keep the new slot in sync with the rest of the object;</li>
+<li>use methods from the parent class with <code>callNextMethod()</code>.</li>
+</ul>
+<p>Let’s start by loading the packages we will use.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(devtools)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(here)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(Biostrings)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(S4Vectors)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(BiocBaseUtils)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="the-problem" class="level2" data-number="7.1">
+<h2 data-number="7.1" class="anchored" data-anchor-id="the-problem"><span class="header-section-number">7.1</span> The problem</h2>
+<p>We have sequences of the <em>rbcL</em> gene from six plant species, and a data frame with the taxonomy of each species:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Read sequences</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>fasta_file <span class="ot">&lt;-</span> <span class="fu">here</span>(<span class="st">"sequences"</span>, <span class="st">"inst"</span>, <span class="st">"extdata"</span>, <span class="st">"plant_rbcL.fasta"</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>rbcl <span class="ot">&lt;-</span> <span class="fu">readDNAStringSet</span>(fasta_file)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>rbcl</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>DNAStringSet object of length 6:
+    width seq                                               names               
+[1]  1440 ATGTCACCACAAACAGAGACTAA...ATAAATTAGATGGCCAAGAGTAG NC_000932
+[2]  1434 ATGTCACCACAAACAGAAACTAA...CGGTAGATAAACTAGATAGCTAG NC_001320
+[3]  1431 ATGTCACCACAAACAGAAACTAA...TCAAAGCGATGGATACCATATAA NC_001666
+[4]  1434 ATGTCACCACAAACAGAGACTAA...CAGTGGACGTTTTGGATAAGTAA NC_001879
+[5]  1428 ATGTCACCACAAACAGAGACTAA...TCGAAGCAATGGATACTTTGTAA NC_007942
+[6]  1428 ATGTCACCACAAACAGAGACTAA...TCCCAGCAATGGATACTTTGTAA NC_007957</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Load taxonomy</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">load</span>(<span class="fu">here</span>(<span class="st">"sequences"</span>, <span class="st">"data"</span>, <span class="st">"plant_taxonomy.rda"</span>))</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>plant_taxonomy</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>                       species       genus       family       order
+NC_000932 Arabidopsis thaliana Arabidopsis Brassicaceae Brassicales
+NC_001320         Oryza sativa       Oryza      Poaceae      Poales
+NC_001666             Zea mays         Zea      Poaceae      Poales
+NC_001879    Nicotiana tabacum   Nicotiana   Solanaceae   Solanales
+NC_007942          Glycine max     Glycine     Fabaceae     Fabales
+NC_007957       Vitis vinifera       Vitis     Vitaceae     Vitales</code></pre>
+</div>
+</div>
+<p>We would like to have everything in a single object, so that we can, for instance, select all sequences from a particular plant family (e.g., all grasses, Poaceae family). How can we do that?</p>
+</section>
+<section id="option-1-reuse-an-existing-class" class="level2" data-number="7.2">
+<h2 data-number="7.2" class="anchored" data-anchor-id="option-1-reuse-an-existing-class"><span class="header-section-number">7.2</span> Option 1: reuse an existing class</h2>
+<p>First, let’s check if an existing class already does what we need. In fact, it does. All <code>DNAStringSet</code> objects can store <strong>metadata columns</strong>, which you can access with <code>mcols()</code>. They are stored in a <code>DataFrame</code>, which is Bioconductor’s version of a data frame:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>rbcl_mcols <span class="ot">&lt;-</span> rbcl</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">mcols</span>(rbcl_mcols) <span class="ot">&lt;-</span> plant_taxonomy</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="fu">mcols</span>(rbcl_mcols)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>DataFrame with 6 rows and 4 columns
+                       species       genus       family       order
+                   &lt;character&gt; &lt;character&gt;  &lt;character&gt; &lt;character&gt;
+NC_000932 Arabidopsis thaliana Arabidopsis Brassicaceae Brassicales
+NC_001320         Oryza sativa       Oryza      Poaceae      Poales
+NC_001666             Zea mays         Zea      Poaceae      Poales
+NC_001879    Nicotiana tabacum   Nicotiana   Solanaceae   Solanales
+NC_007942          Glycine max     Glycine     Fabaceae     Fabales
+NC_007957       Vitis vinifera       Vitis     Vitaceae     Vitales</code></pre>
+</div>
+</div>
+<p>If we subset the object, metadata columns are subset too:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>grasses <span class="ot">&lt;-</span> rbcl_mcols[<span class="fu">mcols</span>(rbcl_mcols)<span class="sc">$</span>family <span class="sc">==</span> <span class="st">"Poaceae"</span>]</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>grasses</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>DNAStringSet object of length 2:
+    width seq                                               names               
+[1]  1434 ATGTCACCACAAACAGAAACTAA...CGGTAGATAAACTAGATAGCTAG NC_001320
+[2]  1431 ATGTCACCACAAACAGAAACTAA...TCAAAGCGATGGATACCATATAA NC_001666</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mcols</span>(grasses)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>DataFrame with 2 rows and 4 columns
+               species       genus      family       order
+           &lt;character&gt; &lt;character&gt; &lt;character&gt; &lt;character&gt;
+NC_001320 Oryza sativa       Oryza     Poaceae      Poales
+NC_001666     Zea mays         Zea     Poaceae      Poales</code></pre>
+</div>
+</div>
+<p>We didn’t have to write a single line of code for this. <strong>For many packages, this is the right solution, and you should stop here.</strong></p>
+</section>
+<section id="option-2-extend-an-existing-class" class="level2" data-number="7.3">
+<h2 data-number="7.3" class="anchored" data-anchor-id="option-2-extend-an-existing-class"><span class="header-section-number">7.3</span> Option 2: extend an existing class</h2>
+<p>When does it make sense to extend a class? Metadata columns are flexible, and that is also their weakness: they can contain anything. Nothing prevents us from adding a column with a typo (e.g., <code>famly</code>), or a column that has nothing to do with taxonomy (e.g., <code>color</code>). Besides, when we created the object above, we assumed that the rows of <code>plant_taxonomy</code> were in the same order as the sequences. If they weren’t, we would have assigned sequences to the wrong species, and nobody would have told us:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>shuffled <span class="ot">&lt;-</span> rbcl</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="fu">mcols</span>(shuffled) <span class="ot">&lt;-</span> plant_taxonomy[<span class="dv">6</span><span class="sc">:</span><span class="dv">1</span>, ] <span class="co"># rows in the wrong order</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(shuffled)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "NC_000932" "NC_001320" "NC_001666" "NC_001879" "NC_007942" "NC_007957"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mcols</span>(shuffled)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>DataFrame with 6 rows and 4 columns
+                       species       genus       family       order
+                   &lt;character&gt; &lt;character&gt;  &lt;character&gt; &lt;character&gt;
+NC_000932       Vitis vinifera       Vitis     Vitaceae     Vitales
+NC_001320          Glycine max     Glycine     Fabaceae     Fabales
+NC_001666    Nicotiana tabacum   Nicotiana   Solanaceae   Solanales
+NC_001879             Zea mays         Zea      Poaceae      Poales
+NC_007942         Oryza sativa       Oryza      Poaceae      Poales
+NC_007957 Arabidopsis thaliana Arabidopsis Brassicaceae Brassicales</code></pre>
+</div>
+</div>
+<p>It makes sense to extend a class if you need at least one of these:</p>
+<ul>
+<li><strong>Guarantees:</strong> your functions can only work if some data are there, and are correct.</li>
+<li><strong>Behavior:</strong> your objects need methods that are different from the ones in the original class.</li>
+<li><strong>Additional data:</strong> your objects need to store data that do not fit in the slots of the original class. This is how many Bioconductor classes evolved. For example, the class <code>SummarizedExperiment</code> (from <em><a href="https://bioconductor.org/packages/3.22/SummarizedExperiment">SummarizedExperiment</a></em>) was extended to create <code>SingleCellExperiment</code> (from <em><a href="https://bioconductor.org/packages/3.22/SingleCellExperiment">SingleCellExperiment</a></em>), with extra slots for data that are specific to single-cell experiments (e.g., results of dimensionality reduction). <code>SingleCellExperiment</code>, in turn, was extended to create <code>TreeSummarizedExperiment</code> (from <em><a href="https://bioconductor.org/packages/3.22/TreeSummarizedExperiment">TreeSummarizedExperiment</a></em>), with extra slots for trees (e.g., phylogenies) that describe the relationships between rows or columns, and <code>GraphExperiment</code> (from <em><a href="https://bioconductor.org/packages/3.22/GraphExperiment">GraphExperiment</a></em>), with extra slots for networks of associations between features (rows) or observations (columns).</li>
+</ul>
+<p>Let’s say that this is our case: we are writing many functions that use the taxonomy of sequences, and they all need to trust that:</p>
+<ol type="1">
+<li>there is one row of taxonomic information for each sequence;</li>
+<li>rows match the sequences. Just like the class <code>SummarizedExperiment</code> requires the row names of <code>colData</code> to be the names of the samples, we will require the row names of the taxonomy to be the names of the sequences;</li>
+<li>columns are taxonomic ranks, such as <code>species</code>, <code>genus</code>, and <code>family</code>.</li>
+</ol>
+<p>We will create a class named <code>TaxDNAStringSet</code>, which is a <code>DNAStringSet</code> with one additional slot, and a validity function that checks all of the above.</p>
+<section id="getting-to-know-the-parent-class" class="level3" data-number="7.3.1">
+<h3 data-number="7.3.1" class="anchored" data-anchor-id="getting-to-know-the-parent-class"><span class="header-section-number">7.3.1</span> Getting to know the parent class</h3>
+<p>Before extending a class, take a look at it:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">showClass</span>(<span class="st">"DNAStringSet"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Class "DNAStringSet" [package "Biostrings"]
+
+Slots:
+                                                                              
+Name:               pool            ranges       elementType   elementMetadata
+Class:    SharedRaw_Pool    GroupedIRanges         character DataFrame_OR_NULL
+                        
+Name:           metadata
+Class:              list
+
+Extends: 
+Class "XStringSet", directly
+Class "XRawList", by class "XStringSet", distance 2
+Class "XVectorList", by class "XStringSet", distance 3
+Class "List", by class "XStringSet", distance 4
+Class "Vector", by class "XStringSet", distance 5
+Class "list_OR_List", by class "XStringSet", distance 5
+Class "Annotated", by class "XStringSet", distance 6
+Class "vector_OR_Vector", by class "XStringSet", distance 6
+
+Known Subclasses: "QualityScaledDNAStringSet"</code></pre>
+</div>
+</div>
+<p>There are two things to note here. First, <code>DNAStringSet</code> has many slots, and some of them are complicated. We don’t need to understand or to touch any of them. Second, it inherits from many other classes. Our class will inherit from all of them too.</p>
+</section>
+<section id="creating-the-class" class="level3" data-number="7.3.2">
+<h3 data-number="7.3.2" class="anchored" data-anchor-id="creating-the-class"><span class="header-section-number">7.3.2</span> Creating the class</h3>
+<p>We already know how to do that: use <code>contains</code> to inherit from <code>DNAStringSet</code>, and add a new slot and a validity function. But first, which ranks should we allow? We will accept the main ranks used in evolutionary biology and systematics, and the <code>super</code> and <code>sub</code> versions that exist for some of them (e.g., <code>superorder</code> and <code>subfamily</code>). Note that not all ranks have them: there is no <code>subdomain</code>, for instance. We will need this list in the validity function, so let’s create an internal function that returns it. Add this code to <code>R/AllClasses.R</code>:</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/AllClasses.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Taxonomic ranks allowed as columns of the slot 'taxonomy', from the highest</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="co"># to the lowest</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>.validRanks <span class="ot">&lt;-</span> <span class="cf">function</span>() {</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>    ranks <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">"domain"</span>,</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>        <span class="st">"superkingdom"</span>, <span class="st">"kingdom"</span>, <span class="st">"subkingdom"</span>,</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>        <span class="st">"superphylum"</span>, <span class="st">"phylum"</span>, <span class="st">"subphylum"</span>,</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>        <span class="st">"superclass"</span>, <span class="st">"class"</span>, <span class="st">"subclass"</span>,</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>        <span class="st">"superorder"</span>, <span class="st">"order"</span>, <span class="st">"suborder"</span>,</span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>        <span class="st">"superfamily"</span>, <span class="st">"family"</span>, <span class="st">"subfamily"</span>,</span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>        <span class="st">"genus"</span>, <span class="st">"subgenus"</span>,</span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a>        <span class="st">"species"</span>, <span class="st">"subspecies"</span></span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-15"><a href="#cb18-15" aria-hidden="true" tabindex="-1"></a>    ranks</span>
+<span id="cb18-16"><a href="#cb18-16" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">.validRanks</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> [1] "domain"       "superkingdom" "kingdom"      "subkingdom"   "superphylum" 
+ [6] "phylum"       "subphylum"    "superclass"   "class"        "subclass"    
+[11] "superorder"   "order"        "suborder"     "superfamily"  "family"      
+[16] "subfamily"    "genus"        "subgenus"     "species"      "subspecies"  </code></pre>
+</div>
+</div>
+<p>Now, let’s create the class:</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/AllClasses.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setClass</span>(</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">"TaxDNAStringSet"</span>,</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">contains =</span> <span class="st">"DNAStringSet"</span>,</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">slots =</span> <span class="fu">c</span>(<span class="at">taxonomy =</span> <span class="st">"DataFrame"</span>),</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">validity =</span> <span class="cf">function</span>(object) {</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>        msg <span class="ot">&lt;-</span> <span class="fu">character</span>()</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span>(<span class="fu">nrow</span>(object<span class="sc">@</span>taxonomy) <span class="sc">!=</span> <span class="fu">length</span>(object)) {</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>            msg <span class="ot">&lt;-</span> <span class="fu">c</span>(msg, <span class="st">"'taxonomy' must have one row per sequence."</span>)</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>        } <span class="cf">else</span> <span class="cf">if</span>(<span class="sc">!</span><span class="fu">identical</span>(<span class="fu">rownames</span>(object<span class="sc">@</span>taxonomy), <span class="fu">names</span>(object))) {</span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>            msg <span class="ot">&lt;-</span> <span class="fu">c</span>(msg, <span class="st">"Row names of 'taxonomy' must be the sequence names."</span>)</span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a>        invalid <span class="ot">&lt;-</span> <span class="fu">setdiff</span>(<span class="fu">colnames</span>(object<span class="sc">@</span>taxonomy), <span class="fu">.validRanks</span>())</span>
+<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span>(<span class="fu">length</span>(invalid) <span class="sc">&gt;</span> <span class="dv">0</span>) {</span>
+<span id="cb21-14"><a href="#cb21-14" aria-hidden="true" tabindex="-1"></a>            msg <span class="ot">&lt;-</span> <span class="fu">c</span>(msg, <span class="fu">paste</span>(</span>
+<span id="cb21-15"><a href="#cb21-15" aria-hidden="true" tabindex="-1"></a>                <span class="st">"Invalid taxonomic ranks:"</span>, <span class="fu">paste</span>(invalid, <span class="at">collapse =</span> <span class="st">", "</span>)</span>
+<span id="cb21-16"><a href="#cb21-16" aria-hidden="true" tabindex="-1"></a>            ))</span>
+<span id="cb21-17"><a href="#cb21-17" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb21-18"><a href="#cb21-18" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span>(<span class="fu">length</span>(msg) <span class="sc">==</span> <span class="dv">0</span>) msg <span class="ot">&lt;-</span> <span class="cn">TRUE</span></span>
+<span id="cb21-19"><a href="#cb21-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-20"><a href="#cb21-20" aria-hidden="true" tabindex="-1"></a>        msg</span>
+<span id="cb21-21"><a href="#cb21-21" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb21-22"><a href="#cb21-22" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<p>We only need to check what is new. When an object is created, R also executes the validity functions of all parent classes. Note that we only compare row names with sequence names if the number of rows is correct (hence the <code>else if</code>), because otherwise they could never be identical.</p>
+</section>
+<section id="writing-the-constructor" class="level3" data-number="7.3.3">
+<h3 data-number="7.3.3" class="anchored" data-anchor-id="writing-the-constructor"><span class="header-section-number">7.3.3</span> Writing the constructor</h3>
+<p>Our constructor needs a <code>DNAStringSet</code> object with names, and a data frame with one column for each taxonomic rank and sequence names as row names. It uses row names to match rows and sequences, so it doesn’t matter if they are in a different order. Add it to a new file named <code>R/TaxDNAStringSet.R</code>:</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/TaxDNAStringSet.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>TaxDNAStringSet <span class="ot">&lt;-</span> <span class="cf">function</span>(x, taxonomy) {</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span>(<span class="sc">!</span><span class="fu">is</span>(x, <span class="st">"DNAStringSet"</span>) <span class="sc">||</span> <span class="fu">is.null</span>(<span class="fu">names</span>(x))) {</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>        <span class="fu">stop</span>(<span class="st">"'x' must be a DNAStringSet object with names."</span>)</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span>(<span class="fu">anyDuplicated</span>(<span class="fu">rownames</span>(taxonomy))) {</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>        <span class="fu">stop</span>(<span class="st">"'taxonomy' cannot have duplicated row names."</span>)</span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>    idx <span class="ot">&lt;-</span> <span class="fu">match</span>(<span class="fu">names</span>(x), <span class="fu">rownames</span>(taxonomy))</span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span>(<span class="fu">anyNA</span>(idx)) {</span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>        <span class="fu">stop</span>(</span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>            <span class="st">"Sequences not found in 'taxonomy': "</span>,</span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a>            <span class="fu">paste</span>(<span class="fu">names</span>(x)[<span class="fu">is.na</span>(idx)], <span class="at">collapse =</span> <span class="st">", "</span>)</span>
+<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-16"><a href="#cb22-16" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Sort rows to match the sequences</span></span>
+<span id="cb22-17"><a href="#cb22-17" aria-hidden="true" tabindex="-1"></a>    taxonomy <span class="ot">&lt;-</span> <span class="fu">DataFrame</span>(taxonomy)[idx, , drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
+<span id="cb22-18"><a href="#cb22-18" aria-hidden="true" tabindex="-1"></a>    tax_seqs <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"TaxDNAStringSet"</span>, x, <span class="at">taxonomy =</span> taxonomy)</span>
+<span id="cb22-19"><a href="#cb22-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-20"><a href="#cb22-20" aria-hidden="true" tabindex="-1"></a>    tax_seqs</span>
+<span id="cb22-21"><a href="#cb22-21" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<p>Note how we use <code>new()</code>: the argument without a name (<code>x</code>) is an object of the parent class, and R copies all of its slots to the new object. Then, we only need to fill the new slot. We don’t need to check the columns of <code>taxonomy</code> here, because <code>new()</code> executes the validity function.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>tax_rbcl <span class="ot">&lt;-</span> <span class="fu">TaxDNAStringSet</span>(rbcl, plant_taxonomy)</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>tax_rbcl</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>TaxDNAStringSet object of length 6:
+    width seq                                               names               
+[1]  1440 ATGTCACCACAAACAGAGACTAA...ATAAATTAGATGGCCAAGAGTAG NC_000932
+[2]  1434 ATGTCACCACAAACAGAAACTAA...CGGTAGATAAACTAGATAGCTAG NC_001320
+[3]  1431 ATGTCACCACAAACAGAAACTAA...TCAAAGCGATGGATACCATATAA NC_001666
+[4]  1434 ATGTCACCACAAACAGAGACTAA...CAGTGGACGTTTTGGATAAGTAA NC_001879
+[5]  1428 ATGTCACCACAAACAGAGACTAA...TCGAAGCAATGGATACTTTGTAA NC_007942
+[6]  1428 ATGTCACCACAAACAGAGACTAA...TCCCAGCAATGGATACTTTGTAA NC_007957</code></pre>
+</div>
+</div>
+<p>Let’s also write an accessor:</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/AllGenerics.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setGeneric</span>(<span class="st">"taxonomy"</span>, <span class="cf">function</span>(x) <span class="fu">standardGeneric</span>(<span class="st">"taxonomy"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "taxonomy"</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/TaxDNAStringSet.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setMethod</span>(<span class="st">"taxonomy"</span>, <span class="st">"TaxDNAStringSet"</span>, <span class="cf">function</span>(x) x<span class="sc">@</span>taxonomy)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="fu">taxonomy</span>(tax_rbcl)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>DataFrame with 6 rows and 4 columns
+                       species       genus       family       order
+                   &lt;character&gt; &lt;character&gt;  &lt;character&gt; &lt;character&gt;
+NC_000932 Arabidopsis thaliana Arabidopsis Brassicaceae Brassicales
+NC_001320         Oryza sativa       Oryza      Poaceae      Poales
+NC_001666             Zea mays         Zea      Poaceae      Poales
+NC_001879    Nicotiana tabacum   Nicotiana   Solanaceae   Solanales
+NC_007942          Glycine max     Glycine     Fabaceae     Fabales
+NC_007957       Vitis vinifera       Vitis     Vitaceae     Vitales</code></pre>
+</div>
+</div>
+</section>
+<section id="inheritance-and-its-advantages" class="level3" data-number="7.3.4">
+<h3 data-number="7.3.4" class="anchored" data-anchor-id="inheritance-and-its-advantages"><span class="header-section-number">7.3.4</span> Inheritance and its advantages</h3>
+<p>Because a <code>TaxDNAStringSet</code> object is also a <code>DNAStringSet</code> object, everything that works for the latter also works for the former, including functions from other packages:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="fu">is</span>(tax_rbcl, <span class="st">"DNAStringSet"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="fu">width</span>(tax_rbcl)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1440 1434 1431 1434 1428 1428</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="fu">letterFrequency</span>(tax_rbcl, <span class="st">"GC"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>     G|C
+[1,] 633
+[2,] 632
+[3,] 621
+[4,] 627
+[5,] 611
+[6,] 631</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="fu">translate</span>(tax_rbcl)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>AAStringSet object of length 6:
+    width seq                                               names               
+[1]   480 MSPQTETKASVGFKAGVKEYKLT...ACEVWKEITFNFPTIDKLDGQE* NC_000932
+[2]   478 MSPQTETKASVGFKAGVKDYKLT...AAACEIWKAIKFEFEPVDKLDS* NC_001320
+[3]   477 MSPQTETKASVGFKAGVKDYKLT...LAAACEIWKEIKFDGFKAMDTI* NC_001666
+[4]   478 MSPQTETKASVGFKAGVKEYKLT...AAACEVWKEIVFNFAAVDVLDK* NC_001879
+[5]   476 MSPQTETKASVGFKAGVKDYKLT...ELAAACEVWKEIKFEFEAMDTL* NC_007942
+[6]   476 MSPQTETKASVGFKAGVKDYKLT...ELAAACEVWKEIKFEFPAMDTL* NC_007957</code></pre>
+</div>
+</div>
+<p>Compare it with the previous lesson, where we had to write all methods ourselves. That is why extending a class is better than creating a new one.</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Practice
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li><p>What happens if you use <code>TaxDNAStringSet()</code> with a data frame in which one of the species is missing (e.g., <code>plant_taxonomy[-1, ]</code>)? And if rows are in a different order (e.g., <code>plant_taxonomy[6:1, ]</code>)? And if the name of a column has a typo (e.g., <code>famly</code> instead of <code>family</code>)?</p></li>
+<li><p>Our function <code>gcContent()</code> does not work with <code>DNAStringSet</code> objects yet. Write a method for <code>XStringSet</code>, which is the parent class of <code>DNAStringSet</code>, <code>RNAStringSet</code>, and others. Hint: use <code>letterFrequency()</code> with the argument <code>as.prob = TRUE</code>. Does it also work for <code>TaxDNAStringSet</code> objects?</p></li>
+</ol>
+<div class="callout callout-style-simple callout-none no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">None</span>Show me the solutions
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Q1</span></span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a><span class="fu">TaxDNAStringSet</span>(rbcl, plant_taxonomy[<span class="sc">-</span><span class="dv">1</span>, ])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-error">
+<pre><code>Error in `TaxDNAStringSet()`:
+! Sequences not found in 'taxonomy': NC_000932</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>shuffled <span class="ot">&lt;-</span> <span class="fu">TaxDNAStringSet</span>(rbcl, plant_taxonomy[<span class="dv">6</span><span class="sc">:</span><span class="dv">1</span>, ])</span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a><span class="fu">identical</span>(<span class="fu">taxonomy</span>(shuffled), <span class="fu">taxonomy</span>(tax_rbcl))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>typo <span class="ot">&lt;-</span> plant_taxonomy</span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(typo)[<span class="fu">names</span>(typo) <span class="sc">==</span> <span class="st">"family"</span>] <span class="ot">&lt;-</span> <span class="st">"famly"</span></span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a><span class="fu">TaxDNAStringSet</span>(rbcl, typo)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-error">
+<pre><code>Error in `validObject()`:
+! invalid class "TaxDNAStringSet" object: Invalid taxonomic ranks: famly</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/gcContent.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Q2</span></span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a><span class="fu">setMethod</span>(<span class="st">"gcContent"</span>, <span class="st">"XStringSet"</span>, <span class="cf">function</span>(x) {</span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a>    gc <span class="ot">&lt;-</span> <span class="fu">letterFrequency</span>(x, <span class="at">letters =</span> <span class="st">"GC"</span>, <span class="at">as.prob =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a>    cont <span class="ot">&lt;-</span> gc[, <span class="dv">1</span>]</span>
+<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">names</span>(cont) <span class="ot">&lt;-</span> <span class="fu">names</span>(x)</span>
+<span id="cb44-6"><a href="#cb44-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-7"><a href="#cb44-7" aria-hidden="true" tabindex="-1"></a>    cont</span>
+<span id="cb44-8"><a href="#cb44-8" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb45"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="fu">gcContent</span>(tax_rbcl)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>NC_000932 NC_001320 NC_001666 NC_001879 NC_007942 NC_007957 
+0.4395833 0.4407252 0.4339623 0.4372385 0.4278711 0.4418768 </code></pre>
+</div>
+</div>
+<p>It works, because <code>TaxDNAStringSet</code> inherits from <code>DNAStringSet</code>, which inherits from <code>XStringSet</code>. In the package, you need to add the tags <code>@importFrom Biostrings letterFrequency</code> and <code>@importClassesFrom Biostrings XStringSet</code>.</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="keeping-slots-in-sync" class="level2" data-number="7.4">
+<h2 data-number="7.4" class="anchored" data-anchor-id="keeping-slots-in-sync"><span class="header-section-number">7.4</span> Keeping slots in sync</h2>
+<p>Our class looks great, but there is a serious problem. Let’s select the first two sequences:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>first_two <span class="ot">&lt;-</span> tax_rbcl[<span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>]</span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a>first_two</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>TaxDNAStringSet object of length 2:
+    width seq                                               names               
+[1]  1440 ATGTCACCACAAACAGAGACTAA...ATAAATTAGATGGCCAAGAGTAG NC_000932
+[2]  1434 ATGTCACCACAAACAGAAACTAA...CGGTAGATAAACTAGATAGCTAG NC_001320</code></pre>
+</div>
+</div>
+<p>It seems to be fine, and there were no errors. But look at the new slot:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="fu">length</span>(first_two)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 2</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(first_two<span class="sc">@</span>taxonomy)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 6</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb53"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="fu">validObject</span>(first_two)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-error">
+<pre><code>Error in `validObject()`:
+! invalid class "TaxDNAStringSet" object: 'taxonomy' must have one row per sequence.</code></pre>
+</div>
+</div>
+<p>There are two sequences, but six rows in the taxonomy data. The object is <strong>corrupted, and R did not tell us anything</strong> until we asked.</p>
+<p>Why did this happen? We didn’t write a method for <code>[</code>, so R used the one that our class inherited from <code>DNAStringSet</code> (written by the developers of <em><a href="https://bioconductor.org/packages/3.22/S4Vectors">S4Vectors</a></em>). This method doesn’t know that our new slot exists, so it didn’t touch it. We could write our own method for <code>[</code>, but we would also need methods for <code>rev()</code>, <code>c()</code>, <code>head()</code>, and many other functions.</p>
+<p>Fortunately, there is a simpler solution. Slots that have one element for each element of the object (here, one for each sequence) are called <strong>parallel slots</strong>. Functions like <code>[</code>, <code>rev()</code>, <code>c()</code>, and <code>head()</code> modify all parallel slots at once, and they find out which slots are parallel with the function <code>parallel_slot_names()</code>:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb55"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a><span class="fu">parallel_slot_names</span>(rbcl)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "ranges"          "elementMetadata"</code></pre>
+</div>
+</div>
+<p><code>DNAStringSet</code> objects have two parallel slots: <code>ranges</code>, which stores (among other things) the names of the sequences, and <code>elementMetadata</code>, which stores the metadata columns. Our slot <code>taxonomy</code> is missing from this list. To add it, we write a <code>parallel_slot_names()</code> method for our class that returns the parallel slots of the parent class (with <code>callNextMethod()</code>), followed by our slot:</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/TaxDNAStringSet.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb57"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setMethod</span>(<span class="st">"parallel_slot_names"</span>, <span class="st">"TaxDNAStringSet"</span>, <span class="cf">function</span>(x) {</span>
+<span id="cb57-2"><a href="#cb57-2" aria-hidden="true" tabindex="-1"></a>    <span class="co"># New slots go last: length() is obtained from the first one</span></span>
+<span id="cb57-3"><a href="#cb57-3" aria-hidden="true" tabindex="-1"></a>    slot_names <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fu">callNextMethod</span>(), <span class="st">"taxonomy"</span>)</span>
+<span id="cb57-4"><a href="#cb57-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb57-5"><a href="#cb57-5" aria-hidden="true" tabindex="-1"></a>    slot_names</span>
+<span id="cb57-6"><a href="#cb57-6" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<p>Note that our slot goes at the end of the list. This is important, because functions like <code>length()</code> count the elements of the object using the first parallel slot, which must be the one from the parent class.</p>
+<p>Let’s try again:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb58"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Select sequences in a different order</span></span>
+<span id="cb58-2"><a href="#cb58-2" aria-hidden="true" tabindex="-1"></a><span class="fu">taxonomy</span>(tax_rbcl[<span class="fu">c</span>(<span class="dv">5</span>, <span class="dv">1</span>)])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>DataFrame with 2 rows and 4 columns
+                       species       genus       family       order
+                   &lt;character&gt; &lt;character&gt;  &lt;character&gt; &lt;character&gt;
+NC_007942          Glycine max     Glycine     Fabaceae     Fabales
+NC_000932 Arabidopsis thaliana Arabidopsis Brassicaceae Brassicales</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb60"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Combine two objects</span></span>
+<span id="cb60-2"><a href="#cb60-2" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(<span class="fu">taxonomy</span>(<span class="fu">c</span>(tax_rbcl, tax_rbcl)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 12</code></pre>
+</div>
+</div>
+<p>With this small method, the taxonomy now follows the sequences when we subset, reorder, or combine objects.</p>
+<section id="renaming-sequences" class="level3" data-number="7.4.1">
+<h3 data-number="7.4.1" class="anchored" data-anchor-id="renaming-sequences"><span class="header-section-number">7.4.1</span> Renaming sequences</h3>
+<p>What happens if we rename the sequences?</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a>renamed <span class="ot">&lt;-</span> tax_rbcl</span>
+<span id="cb62-2"><a href="#cb62-2" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(renamed) <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">"seq"</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">6</span>)</span>
+<span id="cb62-3"><a href="#cb62-3" aria-hidden="true" tabindex="-1"></a><span class="fu">rownames</span>(<span class="fu">taxonomy</span>(renamed))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "NC_000932" "NC_001320" "NC_001666" "NC_001879" "NC_007942" "NC_007957"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb64"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a><span class="fu">validObject</span>(renamed)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-error">
+<pre><code>Error in `validObject()`:
+! invalid class "TaxDNAStringSet" object: Row names of 'taxonomy' must be the sequence names.</code></pre>
+</div>
+</div>
+<p>Again, our object is corrupted without any warning. The method for <code>names&lt;-</code> comes from the parent class, so it only changes the names of the sequences, and it doesn’t execute the validity function. This is the price we pay for storing names in two places. To fix it, we need a method that <strong>behaves differently</strong> from the one in the parent class: it changes the names of the sequences (using the method of the parent class), and then the row names of the taxonomy:</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/TaxDNAStringSet.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb66"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb66-1"><a href="#cb66-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setReplaceMethod</span>(<span class="st">"names"</span>, <span class="st">"TaxDNAStringSet"</span>, <span class="cf">function</span>(x, value) {</span>
+<span id="cb66-2"><a href="#cb66-2" aria-hidden="true" tabindex="-1"></a>    x <span class="ot">&lt;-</span> <span class="fu">callNextMethod</span>()</span>
+<span id="cb66-3"><a href="#cb66-3" aria-hidden="true" tabindex="-1"></a>    tax <span class="ot">&lt;-</span> <span class="fu">taxonomy</span>(x)</span>
+<span id="cb66-4"><a href="#cb66-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rownames</span>(tax) <span class="ot">&lt;-</span> <span class="fu">names</span>(x)</span>
+<span id="cb66-5"><a href="#cb66-5" aria-hidden="true" tabindex="-1"></a>    x <span class="ot">&lt;-</span> <span class="fu">setSlots</span>(x, <span class="at">taxonomy =</span> tax)</span>
+<span id="cb66-6"><a href="#cb66-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb66-7"><a href="#cb66-7" aria-hidden="true" tabindex="-1"></a>    x</span>
+<span id="cb66-8"><a href="#cb66-8" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb67"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a>renamed <span class="ot">&lt;-</span> tax_rbcl</span>
+<span id="cb67-2"><a href="#cb67-2" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(renamed) <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">"seq"</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">6</span>)</span>
+<span id="cb67-3"><a href="#cb67-3" aria-hidden="true" tabindex="-1"></a><span class="fu">taxonomy</span>(renamed)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>DataFrame with 6 rows and 4 columns
+                  species       genus       family       order
+              &lt;character&gt; &lt;character&gt;  &lt;character&gt; &lt;character&gt;
+seq1 Arabidopsis thaliana Arabidopsis Brassicaceae Brassicales
+seq2         Oryza sativa       Oryza      Poaceae      Poales
+seq3             Zea mays         Zea      Poaceae      Poales
+seq4    Nicotiana tabacum   Nicotiana   Solanaceae   Solanales
+seq5          Glycine max     Glycine     Fabaceae     Fabales
+seq6       Vitis vinifera       Vitis     Vitaceae     Vitales</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb69"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a><span class="fu">validObject</span>(renamed)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<p>Now, the taxonomy follows the sequences everywhere.</p>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>Always try to break your class
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>This kind of problem is easy to miss, because everything seems to work. Whenever you extend a class and add a slot, test what happens when you subset, combine, reverse, and rename your objects, and check if they are still valid with <code>validObject()</code>. Then, add these cases to your unit tests.</p>
+</div>
+</div>
+<p>There is still one thing that does not work: replacing sequences of our object with sequences that have no taxonomy.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb71"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb71-1"><a href="#cb71-1" aria-hidden="true" tabindex="-1"></a>tax_rbcl[<span class="dv">1</span>] <span class="ot">&lt;-</span> <span class="fu">DNAStringSet</span>(<span class="st">"ATGG"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-error">
+<pre><code>Error in `x[i]`:
+! object of type 'S4' is not subsettable</code></pre>
+</div>
+</div>
+<p>An error is the right outcome, because we don’t know the taxonomy of the new sequence, although the message could be much clearer. No class is perfect, and it is fine to have limitations, as long as you know (and document) them.</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Practice
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li><p>When we print a <code>TaxDNAStringSet</code> object, there is no sign of the taxonomy. Write a <code>show()</code> method that displays what <code>DNAStringSet</code> objects display, followed by a line with the names of the taxonomic ranks. Hint: use <code>callNextMethod()</code>.</p></li>
+<li><p>Write a function named <code>subsetByTaxon()</code> that selects sequences by taxon. It should have three arguments: <code>x</code> (the object), <code>rank</code> (e.g., “family”), and <code>value</code> (e.g., “Poaceae”).</p></li>
+</ol>
+<div class="callout callout-style-simple callout-none no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">None</span>Show me the solutions
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-4" class="callout-4-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/TaxDNAStringSet.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb73"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb73-1"><a href="#cb73-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Q1</span></span>
+<span id="cb73-2"><a href="#cb73-2" aria-hidden="true" tabindex="-1"></a><span class="fu">setMethod</span>(<span class="st">"show"</span>, <span class="st">"TaxDNAStringSet"</span>, <span class="cf">function</span>(object) {</span>
+<span id="cb73-3"><a href="#cb73-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">callNextMethod</span>()</span>
+<span id="cb73-4"><a href="#cb73-4" aria-hidden="true" tabindex="-1"></a>    ranks <span class="ot">&lt;-</span> <span class="fu">colnames</span>(<span class="fu">taxonomy</span>(object))</span>
+<span id="cb73-5"><a href="#cb73-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cat</span>(<span class="st">"taxonomy:"</span>, <span class="fu">paste</span>(ranks, <span class="at">collapse =</span> <span class="st">", "</span>), <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb73-6"><a href="#cb73-6" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb73-7"><a href="#cb73-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb73-8"><a href="#cb73-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Q2</span></span>
+<span id="cb73-9"><a href="#cb73-9" aria-hidden="true" tabindex="-1"></a>subsetByTaxon <span class="ot">&lt;-</span> <span class="cf">function</span>(x, rank, value) {</span>
+<span id="cb73-10"><a href="#cb73-10" aria-hidden="true" tabindex="-1"></a>    tax <span class="ot">&lt;-</span> <span class="fu">taxonomy</span>(x)</span>
+<span id="cb73-11"><a href="#cb73-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span>(<span class="sc">!</span>rank <span class="sc">%in%</span> <span class="fu">colnames</span>(tax)) {</span>
+<span id="cb73-12"><a href="#cb73-12" aria-hidden="true" tabindex="-1"></a>        <span class="fu">stop</span>(<span class="st">"'"</span>, rank, <span class="st">"' is not a column of the taxonomy data."</span>)</span>
+<span id="cb73-13"><a href="#cb73-13" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb73-14"><a href="#cb73-14" aria-hidden="true" tabindex="-1"></a>    selected <span class="ot">&lt;-</span> x[tax[[rank]] <span class="sc">%in%</span> value]</span>
+<span id="cb73-15"><a href="#cb73-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb73-16"><a href="#cb73-16" aria-hidden="true" tabindex="-1"></a>    selected</span>
+<span id="cb73-17"><a href="#cb73-17" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb74"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb74-1"><a href="#cb74-1" aria-hidden="true" tabindex="-1"></a><span class="fu">subsetByTaxon</span>(tax_rbcl, <span class="at">rank =</span> <span class="st">"family"</span>, <span class="at">value =</span> <span class="st">"Poaceae"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>TaxDNAStringSet object of length 2:
+    width seq                                               names               
+[1]  1434 ATGTCACCACAAACAGAAACTAA...CGGTAGATAAACTAGATAGCTAG NC_001320
+[2]  1431 ATGTCACCACAAACAGAAACTAA...TCAAAGCGATGGATACCATATAA NC_001666
+taxonomy: species, genus, family, order </code></pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="adding-the-class-to-the-package" class="level2" data-number="7.5">
+<h2 data-number="7.5" class="anchored" data-anchor-id="adding-the-class-to-the-package"><span class="header-section-number">7.5</span> Adding the class to the package</h2>
+<p>As usual, we need to add the documentation, and the packages we used to <code>DESCRIPTION</code>. There is a new tag here: to extend a class from another package, import it with <code>@importClassesFrom</code>:</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>R/AllClasses.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb76"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb76-1"><a href="#cb76-1" aria-hidden="true" tabindex="-1"></a><span class="co">#' DNA sequences with taxonomic information</span></span>
+<span id="cb76-2"><a href="#cb76-2" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb76-3"><a href="#cb76-3" aria-hidden="true" tabindex="-1"></a><span class="co">#' The `TaxDNAStringSet` class extends</span></span>
+<span id="cb76-4"><a href="#cb76-4" aria-hidden="true" tabindex="-1"></a><span class="co">#' [DNAStringSet][Biostrings::DNAStringSet-class] with a data frame that</span></span>
+<span id="cb76-5"><a href="#cb76-5" aria-hidden="true" tabindex="-1"></a><span class="co">#' contains the taxonomy of each sequence.</span></span>
+<span id="cb76-6"><a href="#cb76-6" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb76-7"><a href="#cb76-7" aria-hidden="true" tabindex="-1"></a><span class="co">#' @slot taxonomy A [DataFrame][S4Vectors::DataFrame-class] with one row per</span></span>
+<span id="cb76-8"><a href="#cb76-8" aria-hidden="true" tabindex="-1"></a><span class="co">#'     sequence, and one column per taxonomic rank. Row names must be</span></span>
+<span id="cb76-9"><a href="#cb76-9" aria-hidden="true" tabindex="-1"></a><span class="co">#'     identical to the names of the sequences. Allowed ranks are `domain`,</span></span>
+<span id="cb76-10"><a href="#cb76-10" aria-hidden="true" tabindex="-1"></a><span class="co">#'     `kingdom`, `phylum`, `class`, `order`, `family`, `genus`, and</span></span>
+<span id="cb76-11"><a href="#cb76-11" aria-hidden="true" tabindex="-1"></a><span class="co">#'     `species`, and the following `super` and `sub` ranks:</span></span>
+<span id="cb76-12"><a href="#cb76-12" aria-hidden="true" tabindex="-1"></a><span class="co">#'     `superkingdom`, `subkingdom`, `superphylum`, `subphylum`, `superclass`,</span></span>
+<span id="cb76-13"><a href="#cb76-13" aria-hidden="true" tabindex="-1"></a><span class="co">#'     `subclass`, `superorder`, `suborder`, `superfamily`, `subfamily`,</span></span>
+<span id="cb76-14"><a href="#cb76-14" aria-hidden="true" tabindex="-1"></a><span class="co">#'     `subgenus`, and `subspecies`.</span></span>
+<span id="cb76-15"><a href="#cb76-15" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb76-16"><a href="#cb76-16" aria-hidden="true" tabindex="-1"></a><span class="co">#' @name TaxDNAStringSet-class</span></span>
+<span id="cb76-17"><a href="#cb76-17" aria-hidden="true" tabindex="-1"></a><span class="co">#' @importClassesFrom Biostrings DNAStringSet</span></span>
+<span id="cb76-18"><a href="#cb76-18" aria-hidden="true" tabindex="-1"></a><span class="co">#' @importClassesFrom S4Vectors DataFrame</span></span>
+<span id="cb76-19"><a href="#cb76-19" aria-hidden="true" tabindex="-1"></a><span class="co">#' @exportClass TaxDNAStringSet</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>DESCRIPTION</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb77" data-filename="DESCRIPTION"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb77-1"><a href="#cb77-1" aria-hidden="true" tabindex="-1"></a>Imports: </span>
+<span id="cb77-2"><a href="#cb77-2" aria-hidden="true" tabindex="-1"></a>    BiocBaseUtils,</span>
+<span id="cb77-3"><a href="#cb77-3" aria-hidden="true" tabindex="-1"></a>    BiocGenerics,</span>
+<span id="cb77-4"><a href="#cb77-4" aria-hidden="true" tabindex="-1"></a>    Biostrings,</span>
+<span id="cb77-5"><a href="#cb77-5" aria-hidden="true" tabindex="-1"></a>    methods,</span>
+<span id="cb77-6"><a href="#cb77-6" aria-hidden="true" tabindex="-1"></a>    S4Vectors,</span>
+<span id="cb77-7"><a href="#cb77-7" aria-hidden="true" tabindex="-1"></a>    stats,</span>
+<span id="cb77-8"><a href="#cb77-8" aria-hidden="true" tabindex="-1"></a>    utils</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Don’t forget to write tests. The most important ones verify if the taxonomy follows the sequences, and if invalid objects are detected:</p>
+<div class="cell">
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>tests/testthat/test-TaxDNAStringSet.R</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb78"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb78-1"><a href="#cb78-1" aria-hidden="true" tabindex="-1"></a>seqs <span class="ot">&lt;-</span> Biostrings<span class="sc">::</span><span class="fu">DNAStringSet</span>(<span class="fu">c</span>(<span class="at">s1 =</span> <span class="st">"ATGG"</span>, <span class="at">s2 =</span> <span class="st">"CCCC"</span>, <span class="at">s3 =</span> <span class="st">"ATAT"</span>))</span>
+<span id="cb78-2"><a href="#cb78-2" aria-hidden="true" tabindex="-1"></a>tax <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb78-3"><a href="#cb78-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">family =</span> <span class="fu">c</span>(<span class="st">"Poaceae"</span>, <span class="st">"Fabaceae"</span>, <span class="st">"Poaceae"</span>),</span>
+<span id="cb78-4"><a href="#cb78-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">row.names =</span> <span class="fu">c</span>(<span class="st">"s3"</span>, <span class="st">"s1"</span>, <span class="st">"s2"</span>) <span class="co"># not in the same order as the sequences</span></span>
+<span id="cb78-5"><a href="#cb78-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb78-6"><a href="#cb78-6" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">TaxDNAStringSet</span>(seqs, tax)</span>
+<span id="cb78-7"><a href="#cb78-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb78-8"><a href="#cb78-8" aria-hidden="true" tabindex="-1"></a><span class="fu">test_that</span>(<span class="st">"taxonomy follows the sequences"</span>, {</span>
+<span id="cb78-9"><a href="#cb78-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">expect_equal</span>(<span class="fu">taxonomy</span>(x[<span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">1</span>)])<span class="sc">$</span>family, <span class="fu">c</span>(<span class="st">"Poaceae"</span>, <span class="st">"Fabaceae"</span>))</span>
+<span id="cb78-10"><a href="#cb78-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">expect_equal</span>(<span class="fu">rownames</span>(<span class="fu">taxonomy</span>(<span class="fu">rev</span>(x))), <span class="fu">c</span>(<span class="st">"s3"</span>, <span class="st">"s2"</span>, <span class="st">"s1"</span>))</span>
+<span id="cb78-11"><a href="#cb78-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">expect_equal</span>(<span class="fu">nrow</span>(<span class="fu">taxonomy</span>(<span class="fu">c</span>(x, x))), <span class="dv">6</span>)</span>
+<span id="cb78-12"><a href="#cb78-12" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb78-13"><a href="#cb78-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb78-14"><a href="#cb78-14" aria-hidden="true" tabindex="-1"></a><span class="fu">test_that</span>(<span class="st">"renaming sequences also renames the taxonomy"</span>, {</span>
+<span id="cb78-15"><a href="#cb78-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">names</span>(x) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"c"</span>)</span>
+<span id="cb78-16"><a href="#cb78-16" aria-hidden="true" tabindex="-1"></a>    <span class="fu">expect_equal</span>(<span class="fu">rownames</span>(<span class="fu">taxonomy</span>(x)), <span class="fu">c</span>(<span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"c"</span>))</span>
+<span id="cb78-17"><a href="#cb78-17" aria-hidden="true" tabindex="-1"></a>    <span class="fu">expect_true</span>(<span class="fu">validObject</span>(x))</span>
+<span id="cb78-18"><a href="#cb78-18" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb78-19"><a href="#cb78-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb78-20"><a href="#cb78-20" aria-hidden="true" tabindex="-1"></a><span class="fu">test_that</span>(<span class="st">"invalid objects are detected"</span>, {</span>
+<span id="cb78-21"><a href="#cb78-21" aria-hidden="true" tabindex="-1"></a>    typo <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">famly =</span> <span class="fu">c</span>(<span class="st">"A"</span>, <span class="st">"B"</span>, <span class="st">"C"</span>), <span class="at">row.names =</span> <span class="fu">c</span>(<span class="st">"s1"</span>, <span class="st">"s2"</span>, <span class="st">"s3"</span>))</span>
+<span id="cb78-22"><a href="#cb78-22" aria-hidden="true" tabindex="-1"></a>    <span class="fu">expect_error</span>(<span class="fu">TaxDNAStringSet</span>(seqs, typo), <span class="st">"Invalid taxonomic ranks: famly"</span>)</span>
+<span id="cb78-23"><a href="#cb78-23" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<p><strong>Reminder:</strong> load, document, test, and commit your changes.</p>
+</section>
+<section id="which-option-should-you-choose" class="level2" data-number="7.6">
+<h2 data-number="7.6" class="anchored" data-anchor-id="which-option-should-you-choose"><span class="header-section-number">7.6</span> Which option should you choose?</h2>
+<p>To summarize, whenever you need a data structure to represent data in your package, ask yourself these questions:</p>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">flowchart TD
+    A["Is there a class&lt;br/&gt;for my data?"] -- Yes --&gt; B["Can metadata columns or&lt;br/&gt;other slots store&lt;br/&gt;everything I need?"]
+    A -- No --&gt; E["Create a new class&lt;br/&gt;from scratch"]
+    B -- Yes --&gt; C["Reuse the class"]
+    B -- "No, I need guarantees,&lt;br/&gt;different behavior,&lt;br/&gt;or more data" --&gt; D["Extend the class"]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Practice
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>For each situation below, would you reuse a class, extend a class, or create a new one? Discuss it with the person next to you.</p>
+<ol type="1">
+<li>You have a matrix of gene expression, and a data frame describing the samples.</li>
+<li>You have genomic coordinates of genes, and a score for each gene.</li>
+<li>You have DNA sequences of the same gene from many individuals, and all functions in your package need the geographic coordinates (latitude and longitude) of where each individual was sampled. Coordinates must always be valid (e.g., latitudes between -90 and 90), and they must follow the sequences when you subset them.</li>
+<li>You have a list with three data frames, and only one function in your package uses it.</li>
+</ol>
+<div class="callout callout-style-simple callout-none no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">None</span>Show me the solutions
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-6" class="callout-6-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li>Reuse <code>SummarizedExperiment</code>.</li>
+<li>Reuse <code>GRanges</code> (from <em><a href="https://bioconductor.org/packages/3.22/GenomicRanges">GenomicRanges</a></em>), and store the score in a metadata column.</li>
+<li>Extend <code>DNAStringSet</code>, with a new slot for the coordinates (e.g., a <code>DataFrame</code> with the columns <code>latitude</code> and <code>longitude</code>), a validity function that checks their values, and a <code>parallel_slot_names()</code> method to keep them in sync with the sequences. Metadata columns could store the coordinates, but they would not guarantee that values are valid.</li>
+<li>None of them. A simple list is fine. Not everything needs a class.</li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="key-points" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="key-points">Key points</h2>
+<ul>
+<li>Reuse first, extend second, create last.</li>
+<li>Metadata columns (<code>mcols()</code>) are often all you need.</li>
+<li>Extend a class when you need guarantees, a different behavior, or more data.</li>
+<li>Use validity functions to enforce rules on new slots (e.g., allowed values and matching names).</li>
+<li>With <code>contains</code>, your class inherits all slots and methods of the parent class.</li>
+<li>New slots are not subset automatically: use <code>parallel_slot_names()</code> to keep them in sync, or write a <code>[</code> method for your class.</li>
+<li>If you store the same information in two places (e.g., names), write methods that keep both copies in sync.</li>
+<li><code>callNextMethod()</code> executes the method of the parent class.</li>
+</ul>
+</section>
+<section id="session-info" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="session-info">Session info</h2>
+<p>This document was created under the following conditions:</p>
+<div class="cell">
+<div class="cell-output cell-output-stdout">
+<pre><code>─ Session info ───────────────────────────────────────────────────────────────
+ setting  value
+ version  R version 4.5.2 (2025-10-31)
+ os       Ubuntu 22.04.5 LTS
+ system   x86_64, linux-gnu
+ ui       X11
+ language (EN)
+ collate  en_US.UTF-8
+ ctype    en_US.UTF-8
+ tz       Europe/Brussels
+ date     2026-12-20
+ pandoc   3.6.3 @ /opt/quarto/bin/tools/ (via rmarkdown)
+ quarto   1.8.25 @ /usr/local/bin/quarto
+
+─ Packages ───────────────────────────────────────────────────────────────────
+ package       * version date (UTC) lib source
+ BiocBaseUtils * 1.12.0  2025-10-29 [1] Bioconductor 3.22 (R 4.5.2)
+ BiocGenerics  * 0.56.0  2025-10-29 [1] Bioconductor 3.22 (R 4.5.2)
+ BiocManager     1.30.27 2025-11-14 [1] CRAN (R 4.5.2)
+ BiocStyle       2.38.0  2025-10-29 [1] Bioconductor 3.22 (R 4.5.2)
+ Biostrings    * 2.78.0  2025-10-29 [1] Bioconductor 3.22 (R 4.5.2)
+ cachem          1.1.0   2024-05-16 [1] CRAN (R 4.5.2)
+ cli             3.6.5   2025-04-23 [1] CRAN (R 4.5.2)
+ crayon          1.5.3   2024-06-20 [1] CRAN (R 4.5.2)
+ devtools      * 2.4.6   2025-10-03 [1] CRAN (R 4.5.2)
+ digest          0.6.39  2025-11-19 [1] CRAN (R 4.5.2)
+ ellipsis        0.3.2   2021-04-29 [1] CRAN (R 4.5.2)
+ evaluate        1.0.5   2025-08-27 [1] CRAN (R 4.5.2)
+ fastmap         1.2.0   2024-05-15 [1] CRAN (R 4.5.2)
+ fs              1.6.6   2025-04-12 [1] CRAN (R 4.5.2)
+ generics      * 0.1.4   2025-05-09 [1] CRAN (R 4.5.2)
+ glue            1.8.0   2024-09-30 [1] CRAN (R 4.5.2)
+ here          * 1.0.2   2025-09-15 [1] CRAN (R 4.5.2)
+ htmltools       0.5.9   2025-12-04 [1] CRAN (R 4.5.2)
+ htmlwidgets     1.6.4   2023-12-06 [1] CRAN (R 4.5.2)
+ IRanges       * 2.44.0  2025-10-29 [1] Bioconductor 3.22 (R 4.5.2)
+ jsonlite        2.0.0   2025-03-27 [1] CRAN (R 4.5.2)
+ knitr           1.51    2025-12-20 [1] CRAN (R 4.5.2)
+ lifecycle       1.0.5   2026-01-08 [1] CRAN (R 4.5.2)
+ magrittr        2.0.4   2025-09-12 [1] CRAN (R 4.5.2)
+ memoise         2.0.1   2021-11-26 [1] CRAN (R 4.5.2)
+ otel            0.2.0   2025-08-29 [1] CRAN (R 4.5.2)
+ pillar          1.11.1  2025-09-17 [1] CRAN (R 4.5.2)
+ pkgbuild        1.4.8   2025-05-26 [1] CRAN (R 4.5.2)
+ pkgload         1.4.1   2025-09-23 [1] CRAN (R 4.5.2)
+ purrr           1.2.1   2026-01-09 [1] CRAN (R 4.5.2)
+ R6              2.6.1   2025-02-15 [1] CRAN (R 4.5.2)
+ remotes         2.5.0   2024-03-17 [1] CRAN (R 4.5.2)
+ rlang           1.1.7   2026-01-09 [1] CRAN (R 4.5.2)
+ rmarkdown       2.30    2025-09-28 [1] CRAN (R 4.5.2)
+ rprojroot       2.1.1   2025-08-26 [1] CRAN (R 4.5.2)
+ S4Vectors     * 0.48.0  2025-10-29 [1] Bioconductor 3.22 (R 4.5.2)
+ Seqinfo       * 1.0.0   2025-10-29 [1] Bioconductor 3.22 (R 4.5.2)
+ sessioninfo     1.2.3   2025-02-05 [1] CRAN (R 4.5.2)
+ usethis       * 3.2.1   2025-09-06 [1] CRAN (R 4.5.2)
+ vctrs           0.7.1   2026-01-23 [1] CRAN (R 4.5.2)
+ xfun            0.56    2026-01-18 [1] CRAN (R 4.5.2)
+ XVector       * 0.50.0  2025-10-29 [1] Bioconductor 3.22 (R 4.5.2)
+ yaml            2.3.12  2025-12-10 [1] CRAN (R 4.5.2)
+
+ [1] /home/faalm/R/x86_64-pc-linux-gnu-library/4.5
+ [2] /usr/local/lib/R/site-library
+ [3] /usr/lib/R/site-library
+ [4] /usr/lib/R/library
+ * ── Packages attached to the search path.
+
+──────────────────────────────────────────────────────────────────────────────</code></pre>
+</div>
+</div>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../chapters/06_s4_classes.html" class="pagination-link" aria-label="S4 classes">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">S4 classes</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../chapters/08_vignettes_news_citation.html" class="pagination-link" aria-label="Vignettes, NEWS, and citation">
+        <span class="nav-page-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Vignettes, NEWS, and citation</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
