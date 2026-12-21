@@ -1,0 +1,15 @@
+---
+engine: knitr
+---
+
+# Essentials {.unnumbered}
+
+In this part, you will learn what every R/Bioconductor package needs. Starting from
+an empty folder, you will create a package, track it with Git, and add functions,
+documentation, unit tests, and data, reuse/extend/create S4 classes, and write 
+a vignette. 
+At the end, your package will pass `R CMD check` and 
+`r BiocStyle::Biocpkg("BiocCheck")`, which is what Bioconductor requires 
+before you submit a package.
+
+In 2-day workshops, this is the only part that we cover.

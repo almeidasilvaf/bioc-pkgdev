@@ -1,0 +1,16 @@
+# Going further {.unnumbered}
+
+The topics in this part are **not required** for a package to be accepted by
+Bioconductor, and many good packages don't use them at all:
+
+- **Finding and fixing slow code.** Most packages run simple computations that take
+seconds or less, and they don't need to be optimized. Profiling and benchmarking
+are useful only when your code is too slow with real data.
+- **Compiled code.** Most R packages have no compiled code. Adding it makes your
+package harder to install, to debug, and to maintain, so do it only when the best
+version of your R code is still too slow.
+- **Continuous integration and websites.** They save time and make your package
+easier to use, but Bioconductor checks your package on its own computers, whether
+you use continuous integration or not.
+
+Learn them when (and if) you need them.
