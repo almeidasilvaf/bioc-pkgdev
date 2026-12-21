@@ -1,0 +1,17 @@
+template:
+  bootstrap: 5
+
+reference:
+- title: Classes
+  contents:
+  - GenericSeq-class
+  - TaxDNAStringSet-class
+- title: Functions
+  contents:
+  - readFasta
+  - gcContent
+  - sequence-methods
+  - TaxDNAStringSet
+- title: Data
+  contents:
+  - plant_taxonomy

@@ -1,0 +1,14 @@
+pkg_version <- if(is.null(meta$Version)) "" else meta$Version
+
+bibentry(
+    bibtype = "Manual",
+    title = "sequences: Classes and Methods for Biological Sequences",
+    author = c(
+        person("Fabricio", "Almeida-Silva"),
+        person("Laurent", "Gatto"),
+        person("Robert", "Stojnic")
+    ),
+    year = "2026",
+    note = paste("R package version", pkg_version),
+    url = "https://github.com/almeidasilvaf/bioc-pkgdev"
+)

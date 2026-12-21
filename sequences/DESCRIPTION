@@ -1,0 +1,55 @@
+Package: sequences
+Title: Classes and Methods for Biological Sequences
+Version: 0.99.0
+Date: 2026-12-17
+Authors@R: c(
+    person(
+        given = "Laurent", family = "Gatto", 
+        email = "laurent.gatto@uclouvain.be",
+        role = c("aut", "cre"),
+        comment = c(ORCID = "0000-0002-1520-2268")
+    ),
+    person(
+        given = "Fabricio", family = "Almeida-Silva", 
+        role = "aut",
+        comment = c(ORCID = "0000-0002-5314-2964")
+    ),
+    person(
+        given = "Robert", family = "Stojnic",
+        role = "aut"
+    )
+    )
+Description: An educational package used to teach R/Bioconductor package
+    development. It implements simple S4 classes to store DNA and RNA
+    sequences, and methods to read, summarize, and transcribe them. It also
+    shows how to extend the DNAStringSet class from the Biostrings package
+    to store taxonomic information on each sequence. For real analyses of
+    biological sequences, use the Biostrings package instead.
+License: GPL-3
+URL: https://github.com/almeidasilvaf/bioc-pkgdev
+BugReports: https://github.com/almeidasilvaf/bioc-pkgdev/issues
+biocViews: Software, Infrastructure, DataRepresentation, DataImport
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3
+Depends: 
+    R (>= 4.5.0)
+Imports: 
+    BiocBaseUtils,
+    BiocGenerics,
+    Biostrings,
+    methods,
+    Rcpp,
+    S4Vectors,
+    stats,
+    utils
+Suggests: 
+    BiocStyle,
+    knitr,
+    rmarkdown,
+    sessioninfo,
+    testthat (>= 3.0.0)
+LinkingTo: 
+    Rcpp
+VignetteBuilder: knitr
+Config/testthat/edition: 3

@@ -1,0 +1,129 @@
+---
+title: "Introduction to sequences"
+author:
+  - name: Fabricio Almeida-Silva
+  - name: Laurent Gatto
+output:
+  BiocStyle::html_document:
+    self_contained: yes
+    toc: true
+    toc_float: true
+    toc_depth: 2
+    code_folding: show
+date: "`r BiocStyle::doc_date()`"
+package: "`r BiocStyle::pkg_ver('sequences')`"
+vignette: >
+  %\VignetteIndexEntry{Introduction to sequences}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+    collapse = TRUE,
+    comment = "#>",
+    crop = NULL
+)
+```
+
+# Introduction
+
+Sequences of DNA and RNA are often stored in FASTA files. The `sequences`
+package contains simple classes to represent such sequences in R, and functions
+to read and summarize them.
+
+This is an educational package, and it was created to teach package
+development. For real analyses, we recommend
+`r BiocStyle::Biocpkg("Biostrings")`, which is faster and has many more
+features.
+
+# Installation
+
+`sequences` is not available in Bioconductor. To install it, go to the folder
+that contains its source code, and run:
+
+```{r install, eval = FALSE}
+if(!requireNamespace("remotes", quietly = TRUE)) {
+    install.packages("remotes")
+}
+
+remotes::install_local("sequences")
+```
+
+# Reading and exploring sequences
+
+Let's start by loading the package.
+
+```{r load, message = FALSE}
+library(sequences)
+library(Biostrings)
+```
+
+The package comes with a FASTA file containing sequences of the *rbcL* gene,
+which encodes the large subunit of RuBisCO, from six plant species. Here, we
+will read this file with `readFasta()`.
+
+```{r read}
+fasta_file <- system.file("extdata", "plant_rbcL.fasta", package = "sequences")
+rbcl <- readFasta(fasta_file)
+rbcl
+```
+
+The output is a `DnaSeq` object with six sequences. Sequence names are the
+accession numbers of chloroplast genomes in NCBI. Let's see how long these
+sequences are, and what their GC content is.
+
+```{r explore}
+width(rbcl)
+gcContent(rbcl)
+```
+
+All sequences have similar lengths and GC content, which is expected for such a
+conserved gene.
+
+To obtain the RNA sequences, we can use `transcribe()`:
+
+```{r transcribe}
+transcribe(rbcl)
+```
+
+Note that the output is now an `RnaSeq` object, with U instead of T.
+
+# Adding taxonomic information
+
+When sequences come from multiple species, it is useful to have the taxonomy of
+each species together with the sequences. This is what the `TaxDNAStringSet`
+class does. To create an object of this class, we need a `DNAStringSet` object
+and a data frame with taxonomic information, such as `plant_taxonomy`.
+
+```{r tax}
+data(plant_taxonomy)
+plant_taxonomy
+
+tax_rbcl <- TaxDNAStringSet(readDNAStringSet(fasta_file), plant_taxonomy)
+tax_rbcl
+```
+
+We can now select sequences based on their taxonomy. For instance, let's keep
+only sequences from grasses (family Poaceae).
+
+```{r subset}
+grasses <- subsetByTaxon(tax_rbcl, rank = "family", value = "Poaceae")
+taxonomy(grasses)
+```
+
+As expected, we only have sequences from rice and maize. Because
+`TaxDNAStringSet` extends `DNAStringSet`, all functions from
+`r BiocStyle::Biocpkg("Biostrings")` can also be used with these objects.
+
+```{r inheritance}
+translate(grasses)
+```
+
+# Session information {.unnumbered}
+
+This document was created under the following conditions:
+
+```{r session-info}
+sessioninfo::session_info()
+```
