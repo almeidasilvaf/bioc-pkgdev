@@ -1,0 +1,309 @@
+---
+execute: 
+  echo: true
+  eval: false
+  warning: false
+---
+
+# Vignettes, NEWS, and citation {#sec-vignettes}
+
+In this lesson, you will write the documentation that shows users how to use your package
+as a whole. At the end of this lesson, you will be able to:
+
+- write a vignette that follows Bioconductor's guidelines;
+- describe what changed in each version with a `NEWS.md` file;
+- tell users how to cite your package;
+- check if your package is ready with `R CMD check` and `r BiocStyle::Biocpkg("BiocCheck")`.
+
+Let's start by loading the packages we will use.
+
+```{r}
+library(devtools)
+library(biocthis)
+```
+
+## Vignettes
+
+Help pages explain one function at a time. A **vignette** is a longer document that shows
+how to use functions together to solve a problem. It is usually the first thing that
+users read, and Bioconductor requires at least one in each package.
+
+### Creating a vignette
+
+Vignettes are R Markdown (`.Rmd`) or Quarto (`qmd`) files in the `vignettes/` 
+folder. The package `r BiocStyle::Biocpkg("biocthis")` has a
+template for Bioconductor packages:
+
+```{r}
+use_bioc_vignette("sequences", "Introduction to sequences")
+```
+
+The `use_bioc_vignette` function:
+
+- creates a `vignettes/sequences.Rmd` file.
+- adds to `DESCRIPTION` the packages used in the template (in `Suggests`), 
+and the line `VignetteBuilder: knitr`.
+- adds `inst/doc` to `.gitignore`, which is where vignettes are saved 
+when the package is built.
+
+Open the new file. The first lines are the header, where you should replace the author's
+information with your own. The three lines below `vignette: >` tell R how to create the
+vignette, so be careful not to delete them.
+
+The template is long, and it has many parts marked with *EDIT!*. Don't be afraid of
+removing what you don't need. For instance, it uses the package `{RefManageR}` to create a
+list of references. We won't use it here, so we can remove:
+
+- the chunk named `vignetteSetup`;
+- the sections *Required knowledge*, *Asking for help*, and *Bibliography*;
+- all references that look like `` `r knitr::inline_expr('Citep(bib[["R"]])')` ``;
+- `{RefManageR}` from the field `Suggests` in `DESCRIPTION`.
+
+### What should it contain?
+
+A Bioconductor vignette should have the following sections:
+
+1. **Introduction:** what does the package do, and why should people use it? Are there
+similar packages? What are the differences?
+2. **Installation:** how to install the package. This is the only part with code that is not
+executed.
+3. **One or more sections with examples**, using the main functions.
+4. **Session information:** the version of R and all packages.
+
+Note that all code (except the installation) must be executed when the vignette is
+created. If something breaks, you want to know it before your users do.
+
+### Writing for your users
+
+A vignette is **teaching material**. A common mistake is to have a list of chunks with
+code, and nothing else. Compare the two examples below:
+
+````{.markdown}
+## GC content
+
+```{{r}}
+gcContent(rbcl)
+```
+````
+
+````{.markdown}
+## GC content
+
+The package comes with sequences of the *rbcL* gene from six plant species. To
+calculate their GC content, use the function `gcContent()`:
+
+```{{r}}
+gcContent(rbcl)
+```
+
+All sequences have a similar GC content, which is expected for such a conserved
+gene.
+````
+
+The second one explains what we are going to do before the code, and how to interpret
+the result after it. Also, keep in mind that your users may not know the classes and the
+terms that you use every day, so explain them.
+
+To see what the vignette looks like, click on the button *Knit* in RStudio. If your vignette
+uses functions from your package, install it first with `install()`.
+
+::: {.callout-tip}
+
+### Practice
+
+Write a vignette for your package:
+
+1. Create it with `use_bioc_vignette()`, and edit the header.
+2. Remove the parts of the template that you don't need.
+3. Write an introduction with one or two paragraphs.
+4. Write a section that shows how to read a FASTA file and explore the sequences, with
+text before and after each chunk.
+5. Write a section that shows how to use `TaxDNAStringSet` objects.
+
+::: {.callout appearance="minimal" collapse="true"}
+
+### Show me the solutions
+
+You can find an example in the file `sequences/vignettes/sequences.Rmd` in the
+[GitHub repository of this course](https://github.com/almeidasilvaf/bioc-pkgdev).
+
+:::
+:::
+
+## NEWS
+
+When users update your package, they want to know what is new, and if
+something they use has changed. This is what the `NEWS.md` file is for. Create a template
+with:
+
+```{r}
+use_bioc_news_md()
+```
+
+There is one section for each version of the package, with the most recent one at
+the top. Inside each section, changes are divided in categories. Our package has not
+been released yet, so there are only new features:
+
+```{.markdown filename="NEWS.md"}
+# sequences 0.99.0
+
+NEW FEATURES
+
+* Added the classes `DnaSeq` and `RnaSeq`, which extend the virtual class
+`GenericSeq`.
+* Added the class `TaxDNAStringSet`, which extends `DNAStringSet` with
+taxonomic information.
+* Added the functions `readFasta()`, `gcContent()`, and `subsetByTaxon()`.
+```
+
+The template also has the sections *SIGNIFICANT USER-VISIBLE CHANGES* and *BUG FIXES*.
+Delete the ones you don't need. Keep in mind that you write the `NEWS.md` file
+for your users. They don't care if you renamed an internal function, but they 
+do care if the output of `readFasta()` is now different.
+
+## CITATION
+
+How should people cite your package? When users execute `citation("sequences")`, R looks for a
+file named `inst/CITATION`. If there isn't one, it creates a citation with the information in
+`DESCRIPTION`. You can create a template with:
+
+```{r}
+use_bioc_citation()
+```
+
+This template has one entry for the package, and one for a paper. The titles and authors are
+empty, and there are links that don't exist, so you must edit it. Since we have not
+published a paper, we only need the first entry. We can replace the whole file with:
+
+```{r}
+#| filename: "inst/CITATION"
+pkg_version <- if(is.null(meta$Version)) "" else meta$Version
+
+bibentry(
+    bibtype = "Manual",
+    title = "sequences: Classes and Methods for Biological Sequences",
+    author = c(
+        person("Fabricio", "Almeida-Silva"),
+        person("Laurent", "Gatto"),
+        person("Robert", "Stojnic")
+    ),
+    year = "2026",
+    note = paste("R package version", pkg_version),
+    url = "https://github.com/almeidasilvaf/bioc-pkgdev"
+)
+```
+
+The object `meta` is created by R, and it contains the information in `DESCRIPTION`. Remember to
+use your own name and URL. If you publish a paper about your package in the future, add
+another `bibentry()` with `bibtype = "Article"`.
+
+To verify if there are no mistakes in this file, execute:
+
+```{r}
+readCitationFile("inst/CITATION", meta = list(Encoding = "UTF-8"))
+```
+
+## Is my package ready?
+
+Your package must pass two checks before you submit it to Bioconductor: `R CMD check` and
+`r BiocStyle::Biocpkg("BiocCheck")` (see @sec-functions). Now that we have a vignette, unit tests, and a `NEWS` file,
+let's execute both again:
+
+```{r}
+check()
+BiocCheck::BiocCheck()
+```
+
+The error about the missing vignette, and the notes about unit tests and `NEWS`, are gone.
+
+::: {.callout-tip}
+
+### Practice
+
+1. Create the files `NEWS.md` and `inst/CITATION` for your package.
+
+2. Execute `check()` and `BiocCheck::BiocCheck()`. Fix all errors and warnings. Are there any notes?
+Which ones would you fix, and which ones can be ignored?
+
+::: {.callout appearance="minimal" collapse="true"}
+
+### Show me the solutions
+
+For question 2, the answer depends on your package. For the version of the package that is in the
+GitHub repository, `r BiocStyle::Biocpkg("BiocCheck")` has some notes:
+
+- *Consider adding these automatically suggested biocViews*: it is only a suggestion. The
+terms should describe your package well, so you can ignore it if they don't.
+- *No 'fnd' role found in Authors@R*: this role is for funders. Add it if your work was
+funded by a grant.
+
+Other common problems are:
+
+- *Undocumented arguments*: add a `@param` for each argument, and execute `document()`.
+- *No visible binding for global variable*, or *no visible global function definition*:
+you probably forgot an `@importFrom`.
+- *Lines > 80 characters long*: break them into smaller lines.
+
+:::
+:::
+
+**Reminder:** commit your changes and push them to GitHub.
+
+## Next steps
+
+Congratulations! You have developed a package with functions, documentation, tests, data, S4
+classes, and a vignette. This is everything a package needs to be submitted to
+Bioconductor. What now?
+
+If you want to go further, the second part of this book shows how to find and fix slow
+code, how to add compiled code (C++ or Rust), and how to automate checks and create a
+website for your package. None of these are required, but they can be useful.
+
+### Submitting a package to Bioconductor
+
+Our example package will not be submitted, since `r BiocStyle::Biocpkg("Biostrings")` does a much better job.
+However, if you have an idea for a package, here is a short checklist:
+
+1. Does it help people analyze biological data?
+2. Does it reuse Bioconductor classes?
+3. Does it have a vignette, examples for all exported functions, and unit tests?
+4. Does it pass `R CMD check` and `r BiocStyle::Biocpkg("BiocCheck")` with the **devel** version of Bioconductor?
+
+If the answer is *yes* to all questions, follow
+[these instructions](https://contributions.bioconductor.org/bioconductor-package-submissions.html).
+An experienced developer will review your package and suggest improvements. It is a
+great opportunity to learn.
+
+### Where to learn more
+
+- [Bioconductor's guidelines for package developers](https://contributions.bioconductor.org/)
+- [R Packages](https://r-pkgs.org/) [@wickham2023r], by Hadley Wickham and Jennifer Bryan
+- [Advanced R](https://adv-r.hadley.nz/) [@wickham2019advanced], which has a chapter on S4
+- [Writing R Extensions](https://cran.r-project.org/doc/manuals/r-release/R-exts.html), the
+official manual
+
+### Where to ask for help
+
+- [Bioconductor support website](https://support.bioconductor.org/)
+- [Bioconductor's Zulip chat](https://chat.bioconductor.org/)
+
+## Key points {.unnumbered}
+
+- Vignettes show how to use your package to solve a problem. Write text before 
+and after each chunk, as if you were a classroom teaching your package.
+- All code in vignettes must be executed, except for installation instructions.
+- Templates save time, but they need to be edited.
+- `NEWS.md` tells users what changed, and `inst/CITATION` tells them how to cite you.
+- Use `check()` often, and `BiocCheck()` before submitting your package.
+
+## Session info {.unnumbered}
+
+This document was created under the following conditions:
+
+```{r sessioninfo}
+#| eval: true
+#| echo: false
+sessioninfo::session_info()
+```
+
+## References {.unnumbered}
