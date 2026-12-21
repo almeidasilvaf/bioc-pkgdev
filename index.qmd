@@ -29,27 +29,39 @@ At the end of this course, you will be able to:
 - create an R package, and explain what each of its components is for;
 - write, document, and test functions;
 - create S4 classes, and extend classes from other Bioconductor packages;
-- find slow code, and make it faster;
 - write clear vignettes so that users can understand and use your package;
-- check if your package is ready for Bioconductor.
+- check if your package is ready for Bioconductor;
+- (optionally) find slow code and make it faster, add compiled code, and automate
+checks with continuous integration.
 
 ## Schedule {.unnumbered}
 
 Before the course, please follow the instructions in the [Setup](chapters/00_setup.qmd) chapter.
 
-| Day | Lesson | Time |
-|:----|:-------|-----:|
-| 1 | Structure of an R/Bioconductor package | 75 min |
-| 1 | Version control with Git and GitHub | 30 min |
-| 1 | Writing and documenting functions | 90 min |
-| 1 | Unit tests | 60 min |
-| 1 | Adding data to a package | 45 min |
-| 2 | S4 classes | 90 min |
-| 2 | Extending Bioconductor classes | 75 min |
-| 2 | Profiling and benchmarking code | 30 min |
-| 2 | Adding compiled code: C++ or Rust | 75 min |
-| 2 | Vignettes, NEWS, and citation | 45 min |
-| 2 | Continuous integration and pkgdown website | 30 min |
+The book has two parts:
+
+- **Part I: Essentials** covers everything a package needs to be submitted to
+Bioconductor.
+- **Part II: Going further** covers topics that are useful, but **not required**:
+profiling and benchmarking, compiled code, and continuous integration. Most R packages
+don't have compiled code, and many of them don't need to be optimized.
+
+The course can be taught in two formats. In **2 days**, we cover Part I. In
+**2 and a half days**, we cover both parts.
+
+| Day | Part | Lesson | Time |
+|:----|:-----|:-------|-----:|
+| 1 | I | Structure of an R/Bioconductor package | 75 min |
+| 1 | I | Version control with Git and GitHub | 30 min |
+| 1 | I | Writing and documenting functions | 90 min |
+| 1 | I | Unit tests | 60 min |
+| 2 | I | Adding data to a package | 45 min |
+| 2 | I | S4 classes | 90 min |
+| 2 | I | Extending Bioconductor classes | 75 min |
+| 2 | I | Vignettes, NEWS, and citation | 45 min |
+| 3 (half day) | II | Finding and fixing slow code | 30 min |
+| 3 (half day) | II | Adding compiled code: C++ or Rust | 75 min |
+| 3 (half day) | II | Continuous integration and website | 30 min |
 
 The times above are estimates, and they include practice sessions, 
 but not breaks.
