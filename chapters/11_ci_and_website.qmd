@@ -171,7 +171,6 @@ By default, functions are in alphabetical order. With many functions, it is
 better to group them by topic. You can do that in `_pkgdown.yml`:
 
 ```{.yaml filename="_pkgdown.yml"}
-url: https://your_username.github.io/sequences
 template:
   bootstrap: 5
 
