@@ -12,8 +12,23 @@ book:
   date: "2026"
   chapters:
     - index.qmd
-    - chapters/chapter_01.qmd
-    - chapters/chapter_02.qmd
+    - chapters/00_setup.qmd
+    - part: chapters/part1_essentials.qmd
+      chapters:
+        - chapters/01_package_structure.qmd
+        - chapters/02_git_github.qmd
+        - chapters/03_functions_and_docs.qmd
+        - chapters/04_unit_tests.qmd
+        - chapters/05_data.qmd
+        - chapters/06_s4_classes.qmd
+        - chapters/07_extending_classes.qmd
+        - chapters/08_vignettes_news_citation.qmd
+    - part: chapters/part2_going_further.qmd
+      chapters:
+        - chapters/09_benchmarking.qmd
+        - chapters/10_compiled_code.qmd
+        - chapters/11_ci_and_website.qmd
+  appendices:
     - chapters/appendices.qmd
 
 bibliography: bibliography.bib
