@@ -1,0 +1,201 @@
+---
+execute: 
+  echo: true
+  eval: true
+  warning: false
+---
+
+# Finding and fixing slow code {#sec-benchmarking}
+
+In this lesson, you will learn how to find out which parts of your code are slow, and how
+to compare alternatives. At the end of this lesson, you will be able to:
+
+- find slow parts of your code with `{profvis}`;
+- compare different versions of a function with `{bench}`;
+- decide if making a function faster is needed.
+
+Let's start by loading the packages we will use.
+
+```{r}
+#| message: false
+set.seed(123) # for reproducibility
+
+library(bench)
+library(Biostrings)
+```
+
+## Do you need faster code?
+
+Before making your code faster, ask yourself if you need to. If a function takes 0.1
+second and people only use it once per analysis, nobody will notice if it
+becomes 10 times faster. Faster code is often harder to read and to maintain, so
+the best strategy is:
+
+1. Write code that is correct and easy to read, with tests.
+2. If it is too slow with real data, **measure** it to find the slow part.
+3. Improve only that part, and execute your tests to see if it still works.
+
+Don't skip step 2. We are all bad at guessing which part of the code is slow.
+
+## Finding the slow part
+
+The package `{profvis}` executes your code and shows how much time was spent in each
+line. It is interactive, so try it in RStudio:
+
+```{r}
+#| eval: false
+library(profvis)
+
+profvis({
+    seqs <- readFasta("a_large_file.fasta")
+    gc <- gcContent(seqs)
+})
+```
+
+In the report, look for the lines with the longest bars. Usually, most of the time is
+spent in one or two lines, and these are the only ones worth improving.
+
+## Comparing alternatives
+
+Let's suppose that the slow part is `gcContent()`. First, we need some data that are
+large enough to see a difference. Here, we will simulate 1,000 sequences of 1,000
+nucleotides:
+
+```{r}
+# Simulate `n` random DNA sequences
+simulateSeqs <- function(n, width) {
+    seqs <- vapply(seq_len(n), function(i) {
+        bases <- sample(c("A", "C", "G", "T"), width, replace = TRUE)
+        bases <- paste(bases, collapse = "")
+        bases
+    }, character(1))
+
+    seqs
+}
+
+seqs <- simulateSeqs(n = 1000, width = 1000)
+```
+
+Now, let's write the same function in three different ways:
+
+```{r}
+# 1. Loop through each letter of each sequence
+gcLoop <- function(x) {
+    result <- c()
+    for(s in x) {
+        gc <- 0
+        for(letter in strsplit(s, "")[[1]]) {
+            if(letter %in% c("G", "C")) gc <- gc + 1
+        }
+        result <- c(result, gc / nchar(s))
+    }
+    result
+}
+
+# 2. Split each sequence, but compare all letters at once
+gcSplit <- function(x) {
+    cont <- vapply(
+        strsplit(x, ""), function(s) mean(s %in% c("G", "C")), numeric(1)
+    )
+
+    cont
+}
+
+# 3. Remove all letters that are not G or C (what we have in our package)
+gcRegex <- function(x) {
+    gc <- nchar(gsub("[^GCgc]", "", x))
+    cont <- gc / nchar(x)
+
+    cont
+}
+```
+
+The function `mark()` from the package `{bench}` executes each version multiple times,
+and measures how long it takes and how much memory it uses. It also checks if all
+versions return the same result:
+
+```{r}
+results <- mark(
+    gcLoop(seqs),
+    gcSplit(seqs),
+    gcRegex(seqs),
+    iterations = 20
+)
+
+results[, c("expression", "min", "median", "mem_alloc")]
+```
+
+Look at the column `median`. The first version is much slower than the other ones, for
+two reasons:
+
+- It compares one letter at a time. In R, **vectorized** code, which works on all
+elements at once, is almost always faster than a loop.
+- It makes the vector `result` grow in each iteration, so R has to copy it again and
+again. If you need a loop, create a vector with the final size
+first (e.g., `result <- numeric(length(x))`).
+
+Versions 2 and 3 have similar speeds, but look at the column `mem_alloc`:
+splitting sequences in letters uses much more memory.
+
+::: {.callout-tip}
+
+### Practice
+
+1. `r BiocStyle::Biocpkg("Biostrings")` can also calculate GC content, with the function `letterFrequency()`.
+Write a function named `gcBiostrings()` that takes a character vector, converts it to a
+`DNAStringSet`, and calculates the GC content. How does it compare to `gcRegex()`?
+
+2. Does the difference between functions depend on the size of the data? Repeat the
+comparison with 10 sequences of 100 nucleotides.
+
+::: {.callout appearance="minimal" collapse="true"}
+
+### Show me the solutions
+
+```{r}
+# Q1
+gcBiostrings <- function(x) {
+    gc <- letterFrequency(DNAStringSet(x), "GC", as.prob = TRUE)
+    cont <- gc[, 1]
+
+    cont
+}
+
+results <- mark(gcRegex(seqs), gcBiostrings(seqs), iterations = 20)
+results[, c("expression", "min", "median", "mem_alloc")]
+
+# Q2
+small <- simulateSeqs(n = 10, width = 100)
+results <- mark(gcRegex(small), gcBiostrings(small), iterations = 20)
+results[, c("expression", "min", "median", "mem_alloc")]
+```
+
+With the large data set, `r BiocStyle::Biocpkg("Biostrings")` is the fastest, even though we have to convert the
+sequences first. With the small one, it is slower, because most of the time is
+spent on the conversion. But both are so fast that it makes no difference: a benchmark is
+only useful if the data are similar to what your users have.
+
+:::
+:::
+
+The result of the first question has an important message. Someone has
+already written a fast version of this function, tested it, and made it available.
+**Before writing faster code, check if there is a Bioconductor package that has
+already done it for you.**
+
+## Key points {.unnumbered}
+
+- Write code that is correct first, and only make it faster if you need to.
+- Measure before you change anything.
+- Vectorized functions are faster than loops in R.
+- Compare alternatives with `bench::mark()`, using data of a realistic size.
+- Reusing code from established packages is often the fastest option.
+
+## Session info {.unnumbered}
+
+This document was created under the following conditions:
+
+```{r sessioninfo}
+#| echo: false
+sessioninfo::session_info()
+```
